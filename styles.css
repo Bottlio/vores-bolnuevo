@@ -1506,3 +1506,9 @@ a.btn{text-decoration:none;display:inline-block}
 .owah{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .owahcopy{width:36px;height:32px;padding:0;display:inline-grid;place-items:center;color:var(--sea)}
 .owahcopy svg{width:18px;height:18px}
+
+/* v332: Værktøjer bag én knap nederst */
+.owtoolsbar{margin:18px 0 0;text-align:center}
+.owtools .owtoolbtns{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.owtools .owtoolbtns .btn{width:100%;justify-content:center}
+.owtools .owprev{max-height:45vh;overflow:auto}

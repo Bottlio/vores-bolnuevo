@@ -2138,7 +2138,7 @@ function owPageHtml() {
   var h = '<section class="akhead"><h2>Ønskebrønden</h2>' + (!ui.owForm ? '<button class="fab" type="button" data-ownew="1"><span aria-hidden="true">+</span> Nyt ønske</button>' : "") + "</section>";
   h += testNote(me && me.admin ? "Ønskebrønden er under opbygning og kan kun ses af dig som administrator og af testere. Andelshavere kan ikke se den endnu." : "Ønskebrønden er under opbygning. Du er med til at teste den. Andre andelshavere kan ikke se den endnu, og der sendes ingen mails fra den.");
   h += '<p class="lead owlead">Find en lejlighed i en bestemt uge, sælg en uge, du ikke skal bruge, eller køb og sælg point. I kontakter hinanden direkte på mail eller telefon.</p>';
-  if (owMgr) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + '</button>' + (me && me.admin ? '<button class="btn small" type="button" data-owprev="1">Påmindelser (prøve)</button>' : "") + "</div>" + owPreviewHtml() + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
+  // Værktøjer (kun administrator/Drift) ligger nu bag én knap nederst (Christian 1/12: "for mange små knapper")
   if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
   if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   if (ui.owForm) h += owFormHtml();
@@ -2175,8 +2175,13 @@ function owPageHtml() {
     h += '<p class="owdonebar"><button class="linkbtn" type="button" data-owshowdone="1">' + (ui.owShowDone ? "Skjul mine ordnede ønsker" : "Mine ordnede ønsker (" + done.length + ")") + "</button></p>";
     if (ui.owShowDone) h += done.map(function (x) { return owListHtml([x], x.kind, true); }).join("");
   }
+  if (owMgr) {
+    h += '<p class="owtoolsbar"><button class="btn small" type="button" data-owtools="1">Værktøjer</button></p>';
+    if (ui.owTools) h += '<div class="wizwrap"><div class="rback" data-owtools="0"></div><div class="helpmodal wiz pop owtools" role="dialog" aria-labelledby="owt-h"><button type="button" class="hclose" data-owtools="0" aria-label="Luk">×</button><h2 id="owt-h">Værktøjer</h2><p class="hint">Kun for administrator og Drift.</p>' + OW_TOOLS() + "</div></div>";
+  }
   return h;
 }
+function OW_TOOLS() { return '<div class="owtoolbtns"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + '</button>' + (me && me.admin ? '<button class="btn small" type="button" data-owprev="1">Påmindelser (prøve)</button>' : "") + "</div>" + owPreviewHtml() + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : ""); }
 function owFormHtml() {
   var d = ui.owDraft || {}, k = d.kind || "soeger", y0 = new Date().getFullYear(), yr = +d.year || 0;
   var v = function (n) { return d[n] == null ? "" : esc(d[n]); };
@@ -2255,10 +2260,11 @@ async function owAct(fn, args) {
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
   if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); if (ui.owOpen) owScrollOpen(); return; }
-  var t = e.target.closest && e.target.closest("[data-owsort],[data-owyear-t],[data-owwrite],[data-owcopy],[data-owahcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owtools],[data-owsort],[data-owyear-t],[data-owwrite],[data-owcopy],[data-owahcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { ui.ahAsk = false; if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.owtools) { ui.owTools = ds.owtools === "1"; if (!ui.owTools) { ui.owPrev = null; } render(); return; }
   if (ds.owsort) { ui.owSort = ds.owsort; render(); return; }
   if (ds.owyearT) { ui.owYears = ui.owYears || {}; var yb = t.getAttribute("aria-expanded") === "true"; ui.owYears[ds.owyearT] = !yb; ui.owOpen = null; render(); return; }
   if (ds.owwrite != null) { ui.owWrite = ds.owwrite || null; ui.owCopied = null; render(); return; }
@@ -2351,7 +2357,7 @@ function sortbogPageHtml() {
   h += testNote("Sager her bliver ikke fulgt op – de er kun til afprøvning. Meld fejl og mangler, som I plejer, indtil andet bliver meldt ud. Haster det, så ring til Stig på +45 20 16 12 17.");
   h += '<p class="hint">Er noget gået i stykker, eller mangler der noget? Opret en sag, så den ansvarlige kan følge op. Har du brug for akut hjælp, så ring eller skriv til Stig på WhatsApp/telefon +45 20 16 12 17.</p>';
   if (sbData.err) h += '<p class="error">' + esc(sbData.err) + "</p>";
-  if (lvl() >= 4) h += '<div class="row sbtools"><button class="btn small" type="button" data-sbxls="1">Hent som regneark</button><button class="btn small" type="button" data-sbsync="1"' + (ui.sbSyncing ? " disabled" : "") + ">" + (ui.sbSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + "</button></div>" + (ui.sbSyncMsg ? '<p class="hint">' + esc(ui.sbSyncMsg) + "</p>" : "");
+  // Værktøjer (kun Drift og administrator) ligger bag én knap nederst (Christian 1/12: "lav det samme i den sorte bog")
   if (ui.sbFocus) {
     // Åbnet fra et link i en besked: åbn sagen direkte
     var fd = sbData.list.filter(function (x) { return x.id === ui.sbFocus; })[0]; ui.sbFocus = null;
@@ -2367,10 +2373,19 @@ function sortbogPageHtml() {
   h += '<div class="sbtabs"><button type="button" class="chip' + (f === "open" ? " on" : "") + '" data-sbf="open">Nye og i gang (' + open.length + ')</button><button type="button" class="chip' + (f === "wait" ? " on" : "") + '" data-sbf="wait">Afventer (' + wait.length + ')</button><button type="button" class="chip' + (f === "done" ? " on" : "") + '" data-sbf="done">Løste (' + done.length + ")</button>" +
     '<label class="sbsort">Sortér<select data-sbsort="1">' + [["prio", "Prioritet"], ["date", "Nyeste først"], ["old", "Ældste først"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === srt ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label></div>";
   h += list.length ? '<div class="sblist">' + list.map(sbCard).join("") + "</div>" : '<p class="hint">' + (f === "open" ? "Ingen nye sager eller sager i gang." : f === "wait" ? "Ingen sager afventer lige nu." : "Ingen løste sager endnu.") + "</p>";
+  if (lvl() >= 4) {
+    h += '<p class="owtoolsbar"><button class="btn small" type="button" data-sbtools="1">Værktøjer</button></p>';
+    if (ui.sbTools) h += '<div class="wizwrap"><div class="rback" data-sbtools="0"></div><div class="helpmodal wiz pop owtools" role="dialog" aria-labelledby="sbt-h"><button type="button" class="hclose" data-sbtools="0" aria-label="Luk">×</button><h2 id="sbt-h">Værktøjer</h2><p class="hint">Kun for Drift og administrator.</p>' + SB_TOOLS() + "</div></div>";
+  }
   if (ui.sbOpen) h += sbPopHtml();
   if (ui.sb) h += sbWizHtml();
   return h;
 }
+function SB_TOOLS() { return '<div class="owtoolbtns"><button class="btn small" type="button" data-sbxls="1">Hent som regneark</button><button class="btn small" type="button" data-sbsync="1"' + (ui.sbSyncing ? " disabled" : "") + ">" + (ui.sbSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + "</button></div>" + (ui.sbSyncMsg ? '<p class="hint">' + esc(ui.sbSyncMsg) + "</p>" : ""); }
+document.addEventListener("click", function (e) {
+  var t = e.target.closest && e.target.closest("[data-sbtools]"); if (!t) return;
+  ui.sbTools = t.dataset.sbtools === "1"; render();
+});
 
 /* ---------- Hvor er det? (bruges både når man opretter og retter en sag) ---------- */
 function sbW() { return ui.sbEdit || ui.sb; }
@@ -5349,7 +5364,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 331;
+var APP_VERSION = 332;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
