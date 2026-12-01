@@ -2132,7 +2132,7 @@ function owPageHtml() {
   if (!owData) { loadOw(); return '<p class="loading">Henter ønsker…</p>'; }
   owAutoSync();
   var h = '<section class="akhead"><h2>Ønskebrønden</h2>' + (!ui.owForm ? '<button class="fab" type="button" data-ownew="1"><span aria-hidden="true">+</span> Nyt ønske</button>' : "") + "</section>";
-  h += testNote("Ønskebrønden er under opbygning og kan kun ses af dig som administrator. Andelshavere kan ikke se den endnu.");
+  h += testNote(me && me.admin ? "Ønskebrønden er under opbygning og kan kun ses af dig som administrator og af testere. Andelshavere kan ikke se den endnu." : "Ønskebrønden er under opbygning. Du er med til at teste den. Andre andelshavere kan ikke se den endnu, og der sendes ingen mails fra den.");
   h += '<p class="lead owlead">Find en lejlighed i en bestemt uge, sælg en uge, du ikke skal bruge, eller køb og sælg point. I kontakter hinanden direkte på mail eller telefon.</p>';
   if (me && me.admin) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + '</button><button class="btn small" type="button" data-owprev="1">Påmindelser (prøve)</button></div>' + owPreviewHtml() + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
   if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
@@ -5324,7 +5324,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 327;
+var APP_VERSION = 328;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
