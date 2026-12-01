@@ -2079,7 +2079,7 @@ function owRow(x, doneList) {
   var tel = String(x.tlf || "").replace(/[^\d+]/g, "");
   var h = '<div class="owr' + (isPts ? " pts" : "") + (open ? " open" : "") + '" data-owopen="' + x.id + '" role="button" tabindex="0" aria-expanded="' + open + '">' +
     '<span class="ow-w">' + esc(w) + (x.review ? ' <span class="owrev" title="Tjek opdelingen">⚠</span>' : "") + "</span>" + (isPts ? "" : '<span class="ow-a">' + esc(a) + "</span>") +
-    '<span class="ow-n">' + (isPts ? "" : '<span class="ow-am">' + esc(a) + " · </span>") + who + "</span>" + '<span class="ow-s">' + esc(extra) + "</span>" + '<span class="ow-arr" aria-hidden="true">' + (open ? "⌃" : "›") + "</span>";
+    '<span class="ow-n">' + (isPts ? "" : '<span class="ow-am">' + esc(a) + " · </span>") + who + "</span>" + '<span class="ow-c">' + (x.source !== "regneark" && x.confirmed_at ? esc(owDate(x.confirmed_at)) : "–") + "</span>" + '<span class="ow-s">' + esc(extra) + "</span>" + '<span class="ow-arr" aria-hidden="true">' + (open ? "⌃" : "›") + "</span>";
   if (open) {
     // Udfoldet: tydelige linjer med overskrift, og teksten fra regnearket i sit eget felt (Christian 1/12)
     var line = function (k, v) { return v ? '<div class="owdl"><span class="owdk">' + k + '</span><span class="owdv">' + v + "</span></div>" : ""; };
@@ -2101,7 +2101,8 @@ function owRow(x, doneList) {
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
       if (mine && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
       else if (mine) h += '<div class="row owbtns"><button class="btn small" type="button" data-owconfirmed="' + x.id + '">Stadig aktuelt</button><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
-      else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
+      else if (me && me.admin && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
+      else if (me && me.admin) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + '<span class="owlab owadm">Som administrator</span></div>';
     }
     h += "</div>";
   }
@@ -2110,7 +2111,7 @@ function owRow(x, doneList) {
 function owListHtml(list, kind, doneList) {
   var pts = !owIsWeek(kind);
   var sh = function (k, t) { var on = (ui.owSort || "uge") === k; return '<button type="button" class="owhsort' + (on ? " on" : "") + '" data-owsort="' + k + '">' + t + (on ? " ▾" : "") + "</button>"; };
-  return '<div class="owlist2">' + '<div class="owr owhd' + (pts ? " pts" : "") + '"><span>' + sh("uge", pts ? "Point" : "Uge") + "</span>" + (pts ? "" : "<span>Antal</span>") + "<span>" + sh("navn", "Andelshaver") + "</span><span>" + (pts ? "Bemærkning" : kind === "saelger_uge" ? "Hvornår / bemærkning" : "Bytte / bemærkning") + "</span><span></span></div>" +
+  return '<div class="owlist2">' + '<div class="owr owhd' + (pts ? " pts" : "") + '"><span>' + sh("uge", pts ? "Point" : "Uge") + "</span>" + (pts ? "" : "<span>Antal</span>") + "<span>" + sh("navn", "Andelshaver") + "</span><span>" + sh("bekr", "Bekræftet") + "</span><span>" + (pts ? "Bemærkning" : kind === "saelger_uge" ? "Hvornår / bemærkning" : "Bytte / bemærkning") + "</span><span></span></div>" +
     list.map(function (x) { return owRow(x, doneList); }).join("") + "</div>";
 }
 function owPageHtml() {
@@ -2140,12 +2141,13 @@ function owPageHtml() {
   var years = []; list.forEach(function (x) { if (years.indexOf(x.year) < 0) years.push(x.year); });
   var srt = ui.owSort || "uge", ptsTab = !owIsWeek(tab);
   if (list.length) h += '<div class="owsortbar"><span class="hint">Sortér:</span><div class="seg small" role="group" aria-label="Sortér">' +
-    [["uge", ptsTab ? "Point" : "Uge"], ["navn", "Andelshaver"]].map(function (o) { return '<button type="button" data-owsort="' + o[0] + '" aria-pressed="' + (srt === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>";
+    [["uge", ptsTab ? "Point" : "Uge"], ["navn", "Andelshaver"], ["bekr", "Bekræftet"]].map(function (o) { return '<button type="button" data-owsort="' + o[0] + '" aria-pressed="' + (srt === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>";
   // Kun det aktuelle år er foldet ud fra start (eller det første år med ønsker, hvis det aktuelle år ikke har nogen)
   ui.owYears = ui.owYears || {}; var cy = new Date().getFullYear(), firstYr = years.indexOf(cy) >= 0 ? cy : years[0];
   years.forEach(function (yr) {
     var k = tab + ":" + yr, isOpen = ui.owYears[k] != null ? ui.owYears[k] : yr === firstYr;
     var yl = list.filter(function (x) { return x.year === yr; }).slice().sort(function (a, b) {
+      if (srt === "bekr") return String(b.source !== "regneark" && b.confirmed_at || "").localeCompare(String(a.source !== "regneark" && a.confirmed_at || "")) || (a.week_from || 0) - (b.week_from || 0);
       if (srt === "navn") return String(a.name || a.andel_label || "").localeCompare(String(b.name || b.andel_label || ""), "da") || (a.week_from || 0) - (b.week_from || 0);
       return ptsTab ? (b.points || 0) - (a.points || 0) : (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0);
     });
@@ -2176,7 +2178,9 @@ function owFormHtml() {
   }
   h += '<label>Bemærkning (frivilligt)<textarea name="note" rows="2" maxlength="500">' + v("note") + "</textarea></label>";
   if (k === "soeger") h += '<p class="hint">Ønsker du også en anden periode, fx uge 40–41? Så laver du et opslag mere.</p>';
-  h += '<p class="hint">Vises sammen med dit ønske: dit navn, din andel, din mail og dit telefonnummer fra andelshaverlisten.</p>';
+  var ox = d.id && (owData && owData.list || []).filter(function (w) { return w.id === d.id; })[0];
+  if (ox && ui.user && ox.created_by !== ui.user.id) h += '<p class="hint">Du retter ' + esc(ox.name || "en andelshavers") + 's ønske som administrator. Navn, andel, mail og telefon bliver stående.</p>';
+  else h += '<p class="hint">Vises sammen med dit ønske: dit navn, din andel, din mail og dit telefonnummer fra andelshaverlisten.</p>';
   if (ui.owErr) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   return h + '<div class="row wizfoot"><button class="btn" type="button" data-owclose="1">Annuller</button><button class="btn primary" type="submit"' + (ui.owSaving ? " disabled" : "") + ">" + (ui.owSaving ? "Gemmer…" : "Gem ønsket") + "</button></div></form></div>";
 }
@@ -5264,7 +5268,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 320;
+var APP_VERSION = 321;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

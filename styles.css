@@ -1484,3 +1484,15 @@ a.btn{text-decoration:none;display:inline-block}
 /* v319: knapperne i "Skal du frigive en uge?" side om side, også på telefon */
 .ahask .wizfoot{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;justify-content:stretch}
 .ahask .wizfoot .btn{flex:1 1 0;min-width:0;white-space:normal;text-align:center;padding:10px 8px;line-height:1.25}
+/* v321: kolonne "Bekræftet" på computer; på telefon lille grå linje under navnet */
+.ow-c{display:none}
+.owconf{display:block;font-size:.82rem}
+.owadm{align-self:center;margin-left:4px}
+@media (min-width:700px){
+  .owr{grid-template-columns:110px 70px minmax(0,1fr) 100px minmax(0,1.3fr) 18px}
+  .owr.pts{grid-template-columns:110px minmax(0,1fr) 100px minmax(0,1.3fr) 18px}
+  .ow-c{display:block;color:var(--muted);font-size:.9rem;white-space:nowrap}
+  .owhd .ow-c,.owhd>span{display:block}
+  .owconf{display:none}
+  .owr.open>.ow-c{font-size:1.12rem;font-weight:700;color:var(--sea)}
+}
