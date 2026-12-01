@@ -37,8 +37,10 @@ Deno.serve(async (req) => {
   const [an, ann, kon] = await Promise.all([
     sb.from("andele").select("id,lejlighed,nummer"), sb.from("andel_numre").select("andel_id,lejlighed,nummer"), sb.from("andel_kontakter").select("andel_id,navn,mail")]);
   const byNr: Record<string, { id: string; label: string }> = {};
-  (an.data || []).forEach((a) => { byNr[a.nummer] = { id: a.id, label: a.lejlighed + "-" + a.nummer }; });
-  (ann.data || []).forEach((a) => { if (!byNr[a.nummer]) byNr[a.nummer] = { id: a.andel_id, label: a.lejlighed + "-" + a.nummer }; });
+  // Interne pladser (900 personale, 901 læseadgang, 999 test) har samme numre som rigtige andele og springes over
+  const intern = (l: string) => ["900", "901", "999"].includes(l);
+  (an.data || []).forEach((a) => { if (!intern(a.lejlighed)) byNr[a.nummer] = { id: a.id, label: a.lejlighed + "-" + a.nummer }; });
+  (ann.data || []).forEach((a) => { if (!byNr[a.nummer] && !intern(a.lejlighed)) byNr[a.nummer] = { id: a.andel_id, label: a.lejlighed + "-" + a.nummer }; });
   const byMail: Record<string, string> = {};
   (kon.data || []).forEach((k) => { if (k.mail) byMail[k.mail.toLowerCase().trim()] = k.navn; });
 
