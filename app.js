@@ -4860,6 +4860,20 @@ var HELP_BK = ["udstyr", "Booking af udstyr", [
   ["Hvad betyder \"⚠ åben sag\"?", "<p>Der er en sag i den sorte bog om netop den cykel eller det golfsæt, som ikke er løst endnu. Du kan stadig booke den. Vælger du den, står sagen under listen med knappen <strong>Se sagen</strong>, så du kan se, hvad der er galt. Står der <strong>haster</strong>, er sagen meldt som rød. Det samme står, når du trykker på en booking i skemaet.</p>"],
   ["Hvem kan booke?", "<p>Andelshavere og deres gæster. Personale og dem med kun læseadgang kan se bookingerne, men ikke booke. Drift kan aflyse alle bookinger.</p>"]
 ]];
+// Hjælp til Ønskebrønden (spørgsmål godkendt af Christian 1/12)
+var HELP_OW = ["oensker", "Ønskebrønden", [
+  ["Hvad er Ønskebrønden?", "<p>Andelshavernes markedsplads for uger og point. Her kan du skrive, at du vil <strong>finde en lejlighed</strong> i en bestemt uge, <strong>sælge en uge</strong>, du ikke skal bruge, eller <strong>købe eller sælge point</strong>.</p><p>Skal du frigive en uge, så kig her først – måske ønsker en anden netop din uge. Så kan ugen gå direkte til den, der har ønsket den.</p>"],
+  ["Hvordan finder jeg et ønske?", "<ol><li>Vælg en fane øverst: <strong>Søger lejlighed</strong>, <strong>Sælger uge</strong>, <strong>Sælger point</strong> eller <strong>Køber point</strong>. Er der ingen ønsker af en slags, vises fanen ikke.</li><li>Ønskerne står under hvert år. Tryk på et år for at folde det ud eller sammen.</li><li>Sortér efter <strong>Uge</strong>, <strong>Andelshaver</strong> eller <strong>Bekræftet</strong>.</li><li>Tryk på et ønske for at se det hele. Tryk igen for at folde det sammen.</li></ol>"],
+  ["Hvordan skriver jeg et ønske?", "<ol><li>Tryk <strong>+ Nyt ønske</strong> nederst til højre.</li><li>Vælg, hvad du er ude efter, året og ugerne (eller antal point).</li><li>Søger du en lejlighed, kan du skrive, om du kan give en uge i bytte. Det er frivilligt.</li><li>Tryk <strong>Gem ønsket</strong>.</li></ol><p>Ét ønske er én ting i én sammenhængende periode. Ønsker du to forskellige perioder, så lav to ønsker. Dit navn, din andel, din mail og dit telefonnummer kommer automatisk på.</p>"],
+  ["Hvorfor kan jeg ikke sælge en uge, der er mere end 12 uger ude?", "<p>Frigiver du en uge i AHbooking mere end 12 uger før, får du dine point tilbage. Så er der ingen grund til at sælge den.</p><p>Er der under 12 uger til, får du ikke point tilbage ved at frigive. Derfor kan man kun sælge uger her, når der er under 12 uger til.</p><p>Bytte har ingen 12-ugers-grænse.</p>"],
+  ["Hvordan kontakter jeg den, der har skrevet ønsket?", "<p>Tryk på ønsket og tryk <strong>Skriv til …</strong>. Så får du en færdigskrevet besked, du kan sende som <strong>mail</strong> eller <strong>sms</strong> fra din egen telefon – eller <strong>kopiere</strong>. Du kan rette teksten, før du sender.</p><p>Mail og telefonnummer står også på ønsket, så du kan ringe direkte.</p>"],
+  ["Hvordan overdrager jeg en uge?", "<ol><li>Bliv enige med hinanden – på mail, sms eller telefon.</li><li>Den, der har lejligheden, overfører ugen i <strong>AHbooking</strong> til den andens andelsnummer, fx <strong>MAZ&#8209;043</strong>. Nummeret står på ønsket og kan kopieres.</li><li>Den, der får ugen, betaler, fx via MobilePay.</li><li>Den, der skrev ønsket, trykker <strong>Ordnet</strong>, så det forsvinder fra listen.</li></ol><p>Appen håndterer ingen bookinger og ingen penge.</p>"],
+  ["Hvad er MAZ-nummeret?", "<p>Andelens nummer i AHbooking. MAZ står for Mazarrón, og tallet er andelens nummer – andel 101-043 hedder MAZ&#8209;043 i AHbooking.</p><p>Dit eget nummer står under <strong>Vores andel</strong>, og det kommer med i beskeden, når du svarer på et ønske om at sælge en uge eller point.</p>"],
+  ["Hvordan retter eller fjerner jeg mit ønske?", "<p>Tryk på dit ønske. Der står <strong>Ret</strong>, <strong>Ordnet</strong> og <strong>Slet</strong>.</p><ul><li><strong>Ordnet</strong> – ønsket forsvinder fra listen. Du kan se det under <strong>Mine ordnede ønsker</strong> nederst og sætte det tilbage.</li><li><strong>Slet</strong> – ønsket fjernes helt.</li></ul><p>Ønsker for uger, der er gået, forsvinder af sig selv.</p>"],
+  ["Hvad betyder \"Bekræftet\" og \"Fra regnearket\"?", "<p><strong>Bekræftet</strong> er datoen, hvor ejeren af ønsket sidst har sagt, at det stadig gælder – når ønsket blev skrevet eller rettet, eller ved et tryk på <strong>Stadig aktuelt</strong>. Jo nyere, jo friskere.</p><p><strong>Fra regnearket</strong> betyder, at ønsket kommer fra det gamle Google-regneark. Den oprindelige tekst står i en boks for sig. Den slags ønsker rettes i regnearket, så længe det bruges.</p>"],
+  ["Hvem kan se Ønskebrønden?", "<p>Andelshavere. Gæster, der låner en lejlighed, kan ikke se den, og den vises ikke på skærmen i receptionen.</p><p>Mens Ønskebrønden testes, kan kun nogle få se den.</p>"],
+  ["Hvor kommer mit navn, min mail og mit telefonnummer fra?", "<p>Fra andelshaverlisten. Så er de altid opdaterede, og du skal ikke skrive dem selv.</p><p>Dit telefonnummer kan du rette under <strong>Vores andel</strong> – tryk <strong>Ret</strong> ud for dit navn. Mailen er også dit login og kan ikke skiftes i appen endnu.</p>"]
+]];
 // Hjælpens faner – hver fane viser kun sine egne spørgsmål
 function helpTabs() {
   var g = function (id) { return HELP_FAQ.filter(function (x) { return x[0] === id; })[0]; }, t = TEST_MENU && ui.member;
@@ -4869,11 +4883,12 @@ function helpTabs() {
   tabs.push(["guide", ICON_PIN, "Guide til området", [g("find"), g("stjerner"), g("billeder"), g("avanceret")], ["find", "stjerner", "billeder", "avanceret"]]);
   if (t) tabs.push(["udstyr", ICON_BIKE, "Book udstyr", [HELP_BK], []], ["akt", ICON_CAL, "Fælles aktiviteter", [HELP_AKT], []]);
   if (t) tabs.push(["sortbog", ICON_BOOK, "Den sorte bog", [HELP_SORTBOG].concat(lvl() >= 4 ? [HELP_SORTBOG_DRIFT] : []), []]);
+  if (owCan) tabs.push(["oensker", ICON_WELL, "Ønskebrønden", [HELP_OW], []]);
   tabs.push(["andel", ICON_GEAR, "Vores andel", [g("andel")], ["andel"]]);
   return tabs.map(function (x) { x[3] = x[3].filter(Boolean); return x; });
 }
 function helpTabOfSec(sec) { var r = "start"; helpTabs().forEach(function (x) { if (x[4].indexOf(sec) >= 0) r = x[0]; }); return r; }
-function helpSectionOf() { return ui.page === "sortbog" ? "sortbog" : ui.page === "akt" ? "akt" : ui.page === "udstyr" ? "udstyr" : ui.menu && !ui.page ? "start" : !ui.page ? "guide" : "start"; }
+function helpSectionOf() { return ui.page === "oensker" && owCan ? "oensker" : ui.page === "sortbog" ? "sortbog" : ui.page === "akt" ? "akt" : ui.page === "udstyr" ? "udstyr" : ui.menu && !ui.page ? "start" : !ui.page ? "guide" : "start"; }
 // Husk hvilke svar der er åbne, så de bliver åbne, når siden tegnes igen (fx når beskeder slås til)
 document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.dataset && d.dataset.faq) { ui.helpOpen = ui.helpOpen || {}; ui.helpOpen[d.dataset.faq] = d.open; } }, true);
 function helpPageHtml() {
@@ -4926,7 +4941,7 @@ var WELCOMES = {
     [WI_CHAT, "Følg med", "Du følger automatisk dine egne sager. Under <strong>Kommentarer</strong> kan du se, hvad der sker, og skrive til Drift."],
     [WI_BELL, "Få notifikationer", "Slå notifikationer til under <strong>Vores andel → Notifikationer</strong>, så får du besked på telefonen, når der sker noget i dine sager."]] },
   // Ønskebrønden (tekst godkendt af Christian 1/12)
-  oensker: { eyebrow: "Velkommen", last: "Forstået", screens: [
+  oensker: { eyebrow: "Velkommen", help: "oensker", screens: [
     [ICON_WELL, "Ønskebrønden", "Her skriver andelshaverne, hvis de søger en lejlighed i en bestemt uge, vil sælge en uge eller vil købe eller sælge point.</p><p>Skal du frigive en uge, så kig her først – måske ønsker en anden netop din uge."],
     [ICON_MENU4, "Find det, du leder efter", "Vælg en fane øverst, fx <strong>Søger lejlighed</strong>, og tryk på et ønske for at se det hele."],
     [OW_I_MAIL, "Skriv til hinanden", "Tryk <strong>Skriv til …</strong> på et ønske. Så får du en færdig besked, du kan sende som mail eller sms.</p><p>Ugen overføres i AHbooking til det andelsnummer, der står på ønsket, fx MAZ&#8209;043."],
@@ -5334,7 +5349,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 330;
+var APP_VERSION = 331;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
