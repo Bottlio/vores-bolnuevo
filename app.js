@@ -2045,6 +2045,17 @@ function owCopy(id) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
   function fallback() { var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); done(); }
 }
+// Ryk skærmen, så hele den udfoldede linje kan ses (Christian 1/12). Er den højere end skærmen, vises toppen.
+function owScrollOpen() {
+  requestAnimationFrame(function () {
+    var el = document.querySelector(".owr.open"); if (!el) return;
+    var r = el.getBoundingClientRect(), vh = window.innerHeight, top = 12, bottom = 88;   // plads til den flydende "+ Nyt ønske"
+    var dy = 0;
+    if (r.height > vh - top - bottom || r.top < top) dy = r.top - top;
+    else if (r.bottom > vh - bottom) dy = r.bottom - (vh - bottom);
+    if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: "smooth" });
+  });
+}
 function owRow(x, doneList) {
   var isPts = !owIsWeek(x.kind), open = ui.owOpen === x.id, mine = ui.user && x.created_by === ui.user.id;
   var w = isPts ? (x.points ? x.points + " point" : "Point") : (x.week_from ? (x.week_to && x.week_to !== x.week_from ? "Uge " + x.week_from + "–" + x.week_to : "Uge " + x.week_from) : "Uge ?");
@@ -2199,7 +2210,7 @@ async function owAct(fn, args) {
 }
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
-  if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); return; }
+  if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); if (ui.owOpen) owScrollOpen(); return; }
   var t = e.target.closest && e.target.closest("[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
@@ -5226,7 +5237,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 315;
+var APP_VERSION = 316;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
