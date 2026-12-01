@@ -2029,6 +2029,18 @@ var OW_I_MAIL = licon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d=
 var OW_I_SMS = licon('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>');
 var OW_I_COPY = licon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
 var OW_I_OK = licon('<path d="M5 12.5 10 17l9-10"/>');
+function owFirst(x) { var n = String(x.name || "").split(" / ").map(function (v) { return v.trim().split(" ")[0]; }).filter(Boolean); return n.length ? (n.length > 1 ? n.slice(0, -1).join(", ") + " og " + n[n.length - 1] : n[0]) : "andelshaveren"; }
+function owWriteHtml() {
+  var x = ui.owWrite && (owData && owData.list || []).filter(function (w) { return w.id === ui.owWrite; })[0]; if (!x) return "";
+  var tel = String(x.tlf || "").replace(/[^\d+]/g, ""), m = owMsg(x);
+  return '<div class="wizwrap"><div class="rback" data-owwrite=""></div><section class="helpmodal wiz pop owwritebox" role="dialog" aria-labelledby="oww-h"><button type="button" class="hclose" data-owwrite="" aria-label="Luk">×</button>' +
+    '<h2 id="oww-h">Skriv til ' + esc(owFirst(x)) + "</h2>" + '<p class="owmsg">' + esc(m) + "</p>" +
+    '<div class="row owbtns owicons">' +
+    (x.mail ? '<a class="btn small" href="mailto:' + esc(x.mail) + "?subject=" + encodeURIComponent("Dit ønske i Ønskebrønden") + "&body=" + encodeURIComponent(m) + '" aria-label="Skriv mail" title="Skriv mail">' + OW_I_MAIL + "</a>" : "") +
+    (tel ? '<a class="btn small" href="sms:' + esc(tel) + "?&body=" + encodeURIComponent(m) + '" aria-label="Send sms" title="Send sms">' + OW_I_SMS + "</a>" : "") +
+    '<button class="btn small" type="button" data-owcopy="' + x.id + '" aria-label="Kopiér tekst" title="Kopiér tekst">' + (ui.owCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></div>" +
+    '<p class="hint">Mail og sms åbner med teksten, så du kan rette den, før du sender.</p></section></div>';
+}
 function owMsg(x) {
   var names = String(x.name || "").split(" / ").map(function (n) { return n.trim().split(" ")[0]; }).filter(Boolean);
   var hej = names.length ? "Hej " + (names.length > 1 ? names.slice(0, -1).join(", ") + " og " + names[names.length - 1] : names[0]) + "." : "Hej.";
@@ -2083,10 +2095,7 @@ function owRow(x, doneList) {
       line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
       line("Kan give i bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
       line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "") +
-      (!mine && (x.mail || x.tlf) ? '<div class="owdl"><span class="owdk">Skriv til</span><span class="owdv"><span class="owmsg">' + esc(owMsg(x)) + '</span><span class="row owbtns owicons">' +
-        (x.mail ? '<a class="btn small" href="mailto:' + esc(x.mail) + "?subject=" + encodeURIComponent("Dit ønske i Ønskebrønden") + "&body=" + encodeURIComponent(owMsg(x)) + '" aria-label="Skriv mail" title="Skriv mail">' + OW_I_MAIL + "</a>" : "") +
-        (tel ? '<a class="btn small" href="sms:' + esc(tel) + "?&body=" + encodeURIComponent(owMsg(x)) + '" aria-label="Send sms" title="Send sms">' + OW_I_SMS + "</a>" : "") +
-        '<button class="btn small" type="button" data-owcopy="' + x.id + '" aria-label="Kopiér tekst" title="Kopiér tekst">' + (ui.owCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></span></span></div>" : "") +
+      (!mine && (x.mail || x.tlf) ? '<div class="owdl"><span class="owdk">Kontakt</span><span class="owdv"><button class="btn small owwrite" type="button" data-owwrite="' + x.id + '">' + OW_I_MAIL + "<span>Skriv til " + esc(owFirst(x)) + "</span></button></span></div>" : "") +
       line("Bekræftet", x.source === "regneark" ? '<span class="owlab">Ikke bekræftet (fra det gamle regneark)</span>' : x.confirmed_at ? esc(owDate(x.confirmed_at, true)) : "");
     if (x.source === "regneark") h += '<div class="owsheetbox"><p class="owdk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + '</p><p class="owsq">«' + esc(x.sheet_text || "") + '»</p><p class="owlab">Rettes i det gamle regneark, mens det bruges.</p></div>';
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
@@ -2115,6 +2124,7 @@ function owPageHtml() {
   if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
   if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   if (ui.owForm) h += owFormHtml();
+  h += owWriteHtml();
   var open = owData.list.filter(function (x) { return !x.done_at && owVisible(x); });
   var cnt = {}; OW_KINDS.forEach(function (k) { cnt[k[0]] = open.filter(function (x) { return x.kind === k[0]; }).length; });
   var shown = OW_KINDS.filter(function (k) { return cnt[k[0]] > 0; });
@@ -2211,10 +2221,11 @@ async function owAct(fn, args) {
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
   if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); if (ui.owOpen) owScrollOpen(); return; }
-  var t = e.target.closest && e.target.closest("[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owwrite],[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { ui.ahAsk = false; if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.owwrite != null) { ui.owWrite = ds.owwrite || null; ui.owCopied = null; render(); return; }
   if (ds.owcopy) { owCopy(ds.owcopy); return; }
   if (ds.owprev) { if (ds.owprev === "1") owPreview(); else { ui.owPrev = null; render(); } return; }
   if (ds.owconfirmed) { owAct(function (id) { return sb.rpc("wish_confirm", { p_id: id }); }, ds.owconfirmed); return; }
@@ -5237,7 +5248,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 316;
+var APP_VERSION = 317;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

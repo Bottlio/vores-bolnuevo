@@ -1466,3 +1466,8 @@ a.btn{text-decoration:none;display:inline-block}
 /* v315: ikoner i stedet for tekst på besked-knapperne */
 .owicons .btn{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;color:var(--sea)}
 .owicons .btn svg{width:22px;height:22px}
+/* v317: "Skriv til" som knap med popup */
+.owwrite{display:inline-flex;align-items:center;gap:8px;color:var(--sea)}
+.owwrite svg{width:18px;height:18px}
+.owwritebox .owmsg{margin:4px 0 12px}
+.owwritebox .owbtns{margin:0 0 10px}
