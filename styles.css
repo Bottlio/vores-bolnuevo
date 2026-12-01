@@ -1405,3 +1405,34 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .owsheet .hint{display:block;margin-top:4px}
 .owrev{color:#b3402f}
 .owsyncmsg{margin:-4px 0 10px}
+/* Ønskebrønden som liste (v306) */
+.owlist2{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:6px}
+.owr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 14px;border-top:1px solid var(--line);align-items:baseline;cursor:pointer}
+.owr:first-child{border-top:0}
+.owr.open{background:#fbfaf8;cursor:default}
+.owr.open>span{cursor:pointer}
+.ow-w{font-weight:700;white-space:nowrap}
+.ow-a{display:none}
+.ow-n,.ow-s{grid-column:1/2;font-size:.92rem;color:var(--muted)}
+.ow-n{color:var(--fg)}
+.ow-s{color:var(--sea)}
+.ow-s:empty{display:none}
+.ow-arr{grid-column:2;grid-row:1;color:var(--muted)}
+.owlab{color:var(--muted);font-size:.88em}
+.owhd{display:none}
+.owdet{grid-column:1/-1;padding-top:8px;font-size:.92rem;color:var(--muted)}
+.owdet p{margin:0 0 4px}
+.owdet a{color:var(--sea);overflow-wrap:anywhere}
+.owdet .owsheet{font-style:italic;font-size:.86rem}
+.owdet .owbtns{margin-top:8px}
+@media (min-width:700px){
+  .owr{grid-template-columns:110px 70px minmax(0,1fr) minmax(0,1.3fr) 18px}
+  .owr.pts{grid-template-columns:110px minmax(0,1fr) minmax(0,1.3fr) 18px}
+  .ow-a{display:block}
+  .ow-am{display:none}
+  .ow-n,.ow-s{grid-column:auto;font-size:1rem}
+  .ow-s{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ow-s:empty{display:block}
+  .ow-arr{grid-column:auto;grid-row:auto;text-align:right}
+  .owhd{display:grid;background:#faf9f6;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;cursor:default;padding:8px 14px}
+}

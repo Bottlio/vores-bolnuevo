@@ -1974,6 +1974,38 @@ function owCard(x, doneList) {
   else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
   return h + "</article>";
 }
+// Én linje pr. opslag (Christian 1/12: "for uoverskueligt" med kasser). Tryk på linjen viser kontakt, bemærkning og knapper.
+function owRow(x, doneList) {
+  var isPts = !owIsWeek(x.kind), open = ui.owOpen === x.id, mine = ui.user && x.created_by === ui.user.id;
+  var w = isPts ? (x.points ? x.points + " point" : "Point") : (x.week_from ? (x.week_to && x.week_to !== x.week_from ? "Uge " + x.week_from + "–" + x.week_to : "Uge " + x.week_from) : "Uge ?");
+  var a = isPts ? "" : (x.apartments || 1) + " lejl.";
+  var who = esc(x.name || (x.andel_label ? "Andel " + x.andel_label : "Ukendt")) + (x.name && x.andel_label ? ' <span class="owlab">' + esc(x.andel_label) + "</span>" : "") + (mine ? ' <span class="owlab">· dit</span>' : "");
+  var sw = x.swap_from ? "Bytte: " + (x.swap_apt ? "lejl. " + x.swap_apt + " " : "") + owWeeksTxt(x.swap_from, x.swap_to) : "";
+  var extra = [x.kind === "saelger_uge" && x.week_from ? owUntil(x) : "", x.kind === "saelger_uge" && x.apt ? "Lejl. " + x.apt : "", sw, x.note || ""].filter(Boolean).join(" · ");
+  var tel = String(x.tlf || "").replace(/[^\d+]/g, "");
+  var h = '<div class="owr' + (isPts ? " pts" : "") + (open ? " open" : "") + '" data-owopen="' + x.id + '" role="button" tabindex="0" aria-expanded="' + open + '">' +
+    '<span class="ow-w">' + esc(w) + (x.review ? ' <span class="owrev" title="Tjek opdelingen">⚠</span>' : "") + "</span>" + (isPts ? "" : '<span class="ow-a">' + esc(a) + "</span>") +
+    '<span class="ow-n">' + (isPts ? "" : '<span class="ow-am">' + esc(a) + " · </span>") + who + "</span>" + '<span class="ow-s">' + esc(extra) + "</span>" + '<span class="ow-arr" aria-hidden="true">' + (open ? "⌄" : "›") + "</span>";
+  if (open) {
+    h += '<div class="owdet">' +
+      '<p class="owc">' + (x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : "") + (x.mail && x.tlf ? " · " : "") + (x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : "") + "</p>" +
+      "";
+    if (x.source === "regneark") h += '<p class="owsheet">' + (x.review ? '<span class="owrev">Tjek opdelingen. </span>' : "") + "Fra regnearket: «" + esc(x.sheet_text || "") + "» · Rettes i det gamle regneark, mens det bruges.</p>";
+    else {
+      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
+      if (mine && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
+      else if (mine) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
+      else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
+    }
+    h += "</div>";
+  }
+  return h + "</div>";
+}
+function owListHtml(list, kind, doneList) {
+  var pts = !owIsWeek(kind);
+  return '<div class="owlist2">' + '<div class="owr owhd' + (pts ? " pts" : "") + '" aria-hidden="true"><span>' + (pts ? "Point" : "Uge") + "</span>" + (pts ? "" : "<span>Antal</span>") + "<span>Andelshaver</span><span>" + (pts ? "Bemærkning" : kind === "saelger_uge" ? "Hvornår / bemærkning" : "Bytte / bemærkning") + "</span><span></span></div>" +
+    list.map(function (x) { return owRow(x, doneList); }).join("") + "</div>";
+}
 function owPageHtml() {
   if (owCan === null) { loadOwCan(); return '<p class="loading">Henter…</p>'; }
   if (!owShow()) return '<section class="panel"><h2>Ønskebrønden</h2><p>Ønskebrønden er kun for andelshavere.</p></section>';
@@ -1987,22 +2019,22 @@ function owPageHtml() {
   if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   if (ui.owForm) h += owFormHtml();
   var open = owData.list.filter(function (x) { return !x.done_at && owVisible(x); });
-  var tab = ui.owTab || "soeger";
-  h += '<div class="sbtabs owtabs">' + OW_KINDS.map(function (k) {
-    var n = open.filter(function (x) { return x.kind === k[0]; }).length;
-    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '">' + k[1] + " (" + n + ")</button>";
+  var cnt = {}; OW_KINDS.forEach(function (k) { cnt[k[0]] = open.filter(function (x) { return x.kind === k[0]; }).length; });
+  var shown = OW_KINDS.filter(function (k) { return cnt[k[0]] > 0; });
+  var tab = ui.owTab && cnt[ui.owTab] ? ui.owTab : (shown[0] ? shown[0][0] : "soeger");
+  if (shown.length) h += '<div class="sbtabs owtabs">' + shown.map(function (k) {
+    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '">' + k[1] + " (" + cnt[k[0]] + ")</button>";
   }).join("") + "</div>";
   if (!owIsWeek(tab)) h += '<p class="hint owprice">Prisen er 60 kr. pr. point.</p>';
   if (tab === "saelger_uge") h += '<p class="hint owprice">Uger, der sælges, fordi der er under 12 uger til, og man ikke får point tilbage ved at frigive dem.</p>';
   var list = open.filter(function (x) { return x.kind === tab; }).sort(function (a, b) { return a.year - b.year || (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0) || (b.created_at < a.created_at ? -1 : 1); });
-  if (!list.length) h += '<p class="hint owempty">Ingen ønsker her lige nu.</p>';
-  var yr = null;
-  list.forEach(function (x) { if (x.year !== yr) { if (yr !== null) h += "</div>"; yr = x.year; h += '<h3 class="owyear">' + yr + '</h3><div class="aklist owlist">'; } h += owCard(x); });
-  if (yr !== null) h += "</div>";
+  if (!list.length) h += '<p class="hint owempty">Der er ingen ønsker lige nu.</p>';
+  var years = []; list.forEach(function (x) { if (years.indexOf(x.year) < 0) years.push(x.year); });
+  years.forEach(function (yr) { h += '<h3 class="owyear">' + yr + "</h3>" + owListHtml(list.filter(function (x) { return x.year === yr; }), tab); });
   var done = owData.list.filter(function (x) { return x.done_at && ui.user && x.created_by === ui.user.id; });
   if (done.length) {
     h += '<p class="owdonebar"><button class="linkbtn" type="button" data-owshowdone="1">' + (ui.owShowDone ? "Skjul mine ordnede ønsker" : "Mine ordnede ønsker (" + done.length + ")") + "</button></p>";
-    if (ui.owShowDone) h += '<div class="aklist owlist">' + done.map(function (x) { return owCard(x, true); }).join("") + "</div>";
+    if (ui.owShowDone) h += done.map(function (x) { return owListHtml([x], x.kind, true); }).join("");
   }
   return h;
 }
@@ -2080,6 +2112,8 @@ async function owAct(fn, args) {
   ui.owConfirm = null; owData = null; render();
 }
 document.addEventListener("click", function (e) {
+  var ro = e.target.closest && e.target.closest("[data-owopen]");
+  if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); return; }
   var t = e.target.closest && e.target.closest("[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
@@ -2090,7 +2124,7 @@ document.addEventListener("click", function (e) {
   if (ds.owclose) { ui.owForm = false; ui.owDraft = null; ui.owErr = ""; render(); return; }
   if (ds.owkind) { owGrab(); ui.owDraft.kind = ds.owkind; ui.owErr = ""; render(); return; }
   if (ds.owyear) { owGrab(); ui.owDraft.year = ds.owyear; render(); return; }
-  if (ds.owtab) { ui.owTab = ds.owtab; ui.owConfirm = null; render(); return; }
+  if (ds.owtab) { ui.owTab = ds.owtab; ui.owConfirm = null; ui.owOpen = null; render(); return; }
   if (ds.owshowdone) { ui.owShowDone = !ui.owShowDone; render(); return; }
   if (ds.owconfirm != null) { ui.owConfirm = ds.owconfirm || null; render(); return; }
   if (ds.owdone) { owAct(function (id) { return sb.rpc("wish_done", { p_id: id, p_done: true }); }, ds.owdone); return; }
@@ -5103,7 +5137,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 305;
+var APP_VERSION = 306;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
