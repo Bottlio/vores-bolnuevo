@@ -1436,3 +1436,15 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
   .ow-arr{grid-column:auto;grid-row:auto;text-align:right}
   .owhd{display:grid;background:#faf9f6;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;cursor:default;padding:8px 14px}
 }
+/* Ønskebrønden: udfoldet linje (v307) */
+.owdet{padding:12px 0 4px;font-size:.95rem;color:var(--fg);cursor:default}
+.owdl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid #ece9e3}
+.owdl:first-child{border-top:0}
+.owdk{font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0;padding-top:2px}
+.owdv{min-width:0;overflow-wrap:anywhere}
+.owsheetbox{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.owsheetbox p{margin:0}
+.owsq{font-style:italic;margin:4px 0 4px!important}
+.owsheetbox .owlab{font-size:.82rem}
+@media (max-width:560px){.owdl{grid-template-columns:1fr;gap:0}}
+.owr.open .ow-s{display:none}

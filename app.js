@@ -1987,12 +1987,22 @@ function owRow(x, doneList) {
     '<span class="ow-w">' + esc(w) + (x.review ? ' <span class="owrev" title="Tjek opdelingen">⚠</span>' : "") + "</span>" + (isPts ? "" : '<span class="ow-a">' + esc(a) + "</span>") +
     '<span class="ow-n">' + (isPts ? "" : '<span class="ow-am">' + esc(a) + " · </span>") + who + "</span>" + '<span class="ow-s">' + esc(extra) + "</span>" + '<span class="ow-arr" aria-hidden="true">' + (open ? "⌄" : "›") + "</span>";
   if (open) {
+    // Udfoldet: tydelige linjer med overskrift, og teksten fra regnearket i sit eget felt (Christian 1/12)
+    var line = function (k, v) { return v ? '<div class="owdl"><span class="owdk">' + k + '</span><span class="owdv">' + v + "</span></div>" : ""; };
+    var notes = String(x.note || "").split(" · ").filter(Boolean), alsoSwap = notes.filter(function (n) { return /^Kan også bytte/.test(n); });
+    notes = notes.filter(function (n) { return !/^Kan også bytte/.test(n); });
+    var what = isPts ? (x.kind === "saelger_point" ? "Sælger " : "Køber ") + (x.points ? x.points + " point" : "point (antal ikke angivet)") + " · " + x.year
+      : owLejl(x.apartments || 1) + (x.week_from ? " · " + owWeeksTxt(x.week_from, x.week_to) : "") + " · " + x.year + (x.kind === "saelger_uge" && x.week_from ? " (" + owUntil(x) + ")" : "");
     h += '<div class="owdet">' +
-      '<p class="owc">' + (x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : "") + (x.mail && x.tlf ? " · " : "") + (x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : "") + "</p>" +
-      "";
-    if (x.source === "regneark") h += '<p class="owsheet">' + (x.review ? '<span class="owrev">Tjek opdelingen. </span>' : "") + "Fra regnearket: «" + esc(x.sheet_text || "") + "» · Rettes i det gamle regneark, mens det bruges.</p>";
-    else {
-      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
+      line("Andelshaver", esc(x.name || "–") + (x.andel_label ? ' <span class="owlab">andel ' + esc(x.andel_label) + "</span>" : "")) +
+      line("Mail", x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
+      line("Telefon", x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
+      line(x.kind === "saelger_uge" ? "Sælger" : isPts ? "Ønske" : "Søger", esc(what)) +
+      line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
+      line("Kan give i bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
+      line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "");
+    if (x.source === "regneark") h += '<div class="owsheetbox"><p class="owdk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + '</p><p class="owsq">«' + esc(x.sheet_text || "") + '»</p><p class="owlab">Rettes i det gamle regneark, mens det bruges.</p></div>';
+    else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
       if (mine && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
       else if (mine) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
       else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
@@ -5137,7 +5147,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 306;
+var APP_VERSION = 307;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
