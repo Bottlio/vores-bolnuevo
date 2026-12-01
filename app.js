@@ -1551,6 +1551,7 @@ function renderMenu() {
   html += menuNotesHtml();
   // Ønskebrønden vises kun for dem, databasen giver adgang (under testen kun administratoren)
   if (owCan === null && ui.user) loadOwCan();
+  if (owShow() && !owData) loadOw();
   var MM = MENU.slice(); if (owShow()) MM.splice(MM.length - 1, 0, ["oensker", ICON_WELL, "Ønskebrønden", "Find en lejlighed, sælg en uge, eller køb og sælg point"]);
   html += '<nav class="menugrid" aria-label="Startmenu">' + MM.map(function (m) {
     var inner = (deco[m[0]] ? "" : '<span class="micon">' + m[1] + "</span>") + '<span class="mtext"><span class="mtitle">' + m[2] + (m[0] === "ahbooking" ? ' <span class="mext" aria-hidden="true">↗</span>' : "") + (MENU_TEST[m[0]] ? ' <span class="mtest">Test</span>' : "") + '</span><span class="msub">' + m[3] + "</span></span>" + (deco[m[0]] ? '<span class="mdeco">' + deco[m[0]] + "</span>" : "");
@@ -1559,6 +1560,9 @@ function renderMenu() {
       : '<button class="mtile m-' + m[0] + '" type="button" data-menu="' + m[0] + '">' + inner + "</button>";
   }).join("") + "</nav>";
   html += '<p class="hint menunote">AHbooking er Andelshotellets eget system og har sit eget login.</p>';
+  if (ui.ahAsk) html += '<div class="wizwrap"><div class="rback" data-ahask="0"></div><section class="helpmodal wiz pop ahask" role="dialog" aria-labelledby="ahask-h"><button type="button" class="hclose" data-ahask="0" aria-label="Luk">×</button>' +
+    '<h2 id="ahask-h">Skal du frigive en uge?</h2><p>Måske ønsker en anden netop din uge. Se Ønskebrønden først.</p>' +
+    '<div class="row wizfoot"><button class="btn" type="button" data-ahgo="1">Fortsæt til AHbooking</button><button class="btn primary" type="button" data-menu="oensker">Se Ønskebrønden</button></div></section></div>';
   html += footerHtml();
   root.innerHTML = html;
   slim.innerHTML = ""; slim.classList.remove("show"); panel.hidden = true;
@@ -2001,6 +2005,24 @@ function owPreviewHtml() {
   else h += "<ul>" + p.list.map(function (x) { return "<li>" + esc(x.handling === "skjules" ? "Ville blive skjult: " : "Ville få påmindelse: ") + esc((x.name || "?") + " – " + owTitle(x)) + "</li>"; }).join("") + "</ul>";
   return h + '<p><button class="linkbtn" type="button" data-owprev="0">Skjul</button></p></div>';
 }
+// Før AHbooking (Christian 1/12): vises kun, når der er ønsker om en lejlighed inden for de næste 12 uger, og kun for dem, der kan se Ønskebrønden
+function owSoonCount() {
+  if (!owShow() || !owData) return 0;
+  var t = new Date(); t.setHours(0, 0, 0, 0); var lim = new Date(t); lim.setDate(lim.getDate() + 84);
+  return owData.list.filter(function (x) {
+    if (x.kind !== "soeger" || x.done_at || x.hidden_at || !x.week_from || !owVisible(x)) return false;
+    var st = owWeekStart(x.year, x.week_from); return st < lim;
+  }).length;
+}
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest("a.m-ah");
+  if (a && owSoonCount() > 0) { e.preventDefault(); ui.ahAsk = true; render(); return; }
+  var t = e.target.closest && e.target.closest("[data-ahask],[data-ahgo]");
+  if (!t) return;
+  ui.ahAsk = false;
+  if (t.dataset.ahgo) { window.open("https://ahbooking.dk/", "_blank", "noopener"); }
+  render();
+});
 function owRow(x, doneList) {
   var isPts = !owIsWeek(x.kind), open = ui.owOpen === x.id, mine = ui.user && x.created_by === ui.user.id;
   var w = isPts ? (x.points ? x.points + " point" : "Point") : (x.week_from ? (x.week_to && x.week_to !== x.week_from ? "Uge " + x.week_from + "–" + x.week_to : "Uge " + x.week_from) : "Uge ?");
@@ -2155,7 +2177,7 @@ document.addEventListener("click", function (e) {
   var t = e.target.closest && e.target.closest("[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
-  if (ds.menu) { if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.menu) { ui.ahAsk = false; if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
   if (ds.owprev) { if (ds.owprev === "1") owPreview(); else { ui.owPrev = null; render(); } return; }
   if (ds.owconfirmed) { owAct(function (id) { return sb.rpc("wish_confirm", { p_id: id }); }, ds.owconfirmed); return; }
   if (ds.owsync) { owSync(false); return; }
@@ -5177,7 +5199,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 311;
+var APP_VERSION = 312;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
