@@ -1373,3 +1373,9 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
 /* Smalle skærme: fire valg (fx Køkkenet om aftenen) skal kunne stå på én linje */
 @media (max-width:420px){.seg.small button{padding:6px 9px}}
+
+/* Advarsel i bookingen: åben sag i den sorte bog */
+.bkit .bkwarn{display:block;color:var(--ochre);font-weight:700}
+.bkcase{font-size:.88rem;margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.bkcase .linkbtn{font-size:.88rem;margin-left:4px}
+.bkit.on .bkwarn{color:#ffe1ad}
