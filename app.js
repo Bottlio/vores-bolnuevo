@@ -1930,9 +1930,13 @@ var OW_KINDS = [["soeger", "Søger lejlighed", "Finde en lejlighed"], ["saelger_
 var ICON_WELL = licon('<path d="M3 9h18"/><path d="M5 9 12 4l7 5"/><path d="M6 9v10h12V9"/><path d="M6 14h12"/><path d="M12 9v3"/>');
 function owShow() { return !!(me && owCan === true); }
 function owIsWeek(k) { return k === "soeger" || k === "saelger_uge"; }
+var owMgr = false;
 async function loadOwCan() {
   if (owCanLoading || !ui.user) return; owCanLoading = true;
-  var r = await sb.rpc("wish_can"); owCanLoading = false; owCan = r.data === true;
+  var r = await sb.rpc("wish_can"); owCan = r.data === true;
+  // Ansvarlig = administrator eller Drift med adgang (fx Susanne): regnearksknapper og andres ønsker
+  if (owCan) { var m = await sb.rpc("wish_manager"); owMgr = m.data === true; } else owMgr = false;
+  owCanLoading = false;
   if ((ui.menu && !ui.page) || ui.page === "oensker") render();
 }
 async function loadOw() {
@@ -1975,7 +1979,7 @@ function owCard(x, doneList) {
   var del = ui.owConfirm === x.id ? '<button class="btn danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
   if (mine && doneList) h += '<div class="row owbtns"><button class="btn" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
   else if (mine) h += '<div class="row owbtns"><button class="btn primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
-  else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
+  else if (owMgr) h += '<div class="row owbtns">' + del + "</div>";
   return h + "</article>";
 }
 // Én linje pr. opslag (Christian 1/12: "for uoverskueligt" med kasser). Tryk på linjen viser kontakt, bemærkning og knapper.
@@ -2113,8 +2117,8 @@ function owRow(x, doneList) {
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
       if (mine && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
       else if (mine) h += '<div class="row owbtns"><button class="btn small" type="button" data-owconfirmed="' + x.id + '">Stadig aktuelt</button><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
-      else if (me && me.admin && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
-      else if (me && me.admin) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + '<span class="owlab owadm">Som administrator</span></div>';
+      else if (owMgr && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
+      else if (owMgr) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + '<span class="owlab owadm">' + (me && me.admin ? "Som administrator" : "Som Drift") + '</span></div>';
     }
     h += "</div>";
   }
@@ -2134,7 +2138,7 @@ function owPageHtml() {
   var h = '<section class="akhead"><h2>Ønskebrønden</h2>' + (!ui.owForm ? '<button class="fab" type="button" data-ownew="1"><span aria-hidden="true">+</span> Nyt ønske</button>' : "") + "</section>";
   h += testNote(me && me.admin ? "Ønskebrønden er under opbygning og kan kun ses af dig som administrator og af testere. Andelshavere kan ikke se den endnu." : "Ønskebrønden er under opbygning. Du er med til at teste den. Andre andelshavere kan ikke se den endnu, og der sendes ingen mails fra den.");
   h += '<p class="lead owlead">Find en lejlighed i en bestemt uge, sælg en uge, du ikke skal bruge, eller køb og sælg point. I kontakter hinanden direkte på mail eller telefon.</p>';
-  if (me && me.admin) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + '</button><button class="btn small" type="button" data-owprev="1">Påmindelser (prøve)</button></div>' + owPreviewHtml() + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
+  if (owMgr) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + '</button>' + (me && me.admin ? '<button class="btn small" type="button" data-owprev="1">Påmindelser (prøve)</button>' : "") + "</div>" + owPreviewHtml() + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
   if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
   if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   if (ui.owForm) h += owFormHtml();
@@ -2191,7 +2195,7 @@ function owFormHtml() {
   h += '<label>Bemærkning (frivilligt)<textarea name="note" rows="2" maxlength="500">' + v("note") + "</textarea></label>";
   if (k === "soeger") h += '<p class="hint">Ønsker du også en anden periode, fx uge 40–41? Så laver du et opslag mere.</p>';
   var ox = d.id && (owData && owData.list || []).filter(function (w) { return w.id === d.id; })[0];
-  if (ox && ui.user && ox.created_by !== ui.user.id) h += '<p class="hint">Du retter ' + esc(ox.name || "en andelshavers") + 's ønske som administrator. Navn, andel, mail og telefon bliver stående.</p>';
+  if (ox && ui.user && ox.created_by !== ui.user.id) h += '<p class="hint">Du retter ' + esc(ox.name || "en andelshavers") + 's ønske. Navn, andel, mail og telefon bliver stående.</p>';
   else h += '<p class="hint">Vises sammen med dit ønske: dit navn, din andel, din mail og dit telefonnummer fra andelshaverlisten.</p>';
   if (ui.owErr) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   return h + '<div class="row wizfoot"><button class="btn" type="button" data-owclose="1">Annuller</button><button class="btn primary" type="submit"' + (ui.owSaving ? " disabled" : "") + ">" + (ui.owSaving ? "Gemmer…" : "Gem ønsket") + "</button></div></form></div>";
@@ -2217,7 +2221,7 @@ async function owSave() {
 }
 // Testperioden: opslagene fra det gamle regneark hentes, når administratoren åbner Ønskebrønden (højst hvert 10. minut) og med knappen
 function owAutoSync() {
-  if (!me || !me.admin || ui.owSyncing) return;
+  if (!owMgr || ui.owSyncing) return;
   var last = 0; try { last = +localStorage.getItem("bol_owsync") || 0; } catch (x) {}
   if (Date.now() - last < 600000) return;
   try { localStorage.setItem("bol_owsync", String(Date.now())); } catch (x) {}
@@ -5324,7 +5328,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 328;
+var APP_VERSION = 329;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

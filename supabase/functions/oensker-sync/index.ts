@@ -1,7 +1,7 @@
 // Testperiode: henter det gamle regneark "ønskebrønden Bolnuevo" (Ark1) og opdaterer Ønskebrønden i appen.
 // Hver række deles op i opslag (parse.ts). Opslag fra regnearket har source='regneark' og en fast nøgle (år|andelsnr|tekst#nr),
 // så de opdateres i stedet for at blive oprettet igen. Rækker, der er slettet i regnearket, fjernes. Opslag oprettet i appen røres ikke.
-// Kun administrator.
+// Kun administrator og Drift med adgang til Ønskebrønden.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { parseRow } from "./parse.ts";
 
@@ -26,8 +26,9 @@ function csv(t: string): string[][] {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const user = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } });
-  const lv = await user.rpc("my_level");
-  if (lv.data !== 5) return J({ error: "Kun administrator" }, 403);
+  // Administrator eller Drift med adgang til Ønskebrønden (fx Susanne, Christian 1/12)
+  const mg = await user.rpc("wish_manager");
+  if (mg.data !== true) return J({ error: "Kun for administrator og Drift" }, 403);
   const r = await fetch(SHEET);
   if (!r.ok) return J({ error: "Regnearket kunne ikke hentes (" + r.status + ")" }, 502);
   const rows = csv(await r.text());
