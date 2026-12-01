@@ -2102,7 +2102,7 @@ function owRow(x, doneList) {
     var what = isPts ? (x.kind === "saelger_point" ? "Sælger " : "Køber ") + (x.points ? x.points + " point" : "point (antal ikke angivet)") + " · " + x.year
       : owLejl(x.apartments || 1) + (x.week_from ? " · " + owWeeksTxt(x.week_from, x.week_to) : "") + " · " + x.year + (x.kind === "saelger_uge" && x.week_from ? " (" + owUntil(x) + ")" : "");
     // Rækkefølge (Christian 1/12, "enig"): hvad ønskes → gælder det stadig → kontakt → AHbooking → regnearkets tekst
-    var conf = x.source === "regneark" ? "Ikke bekræftet (fra det gamle regneark)" : x.confirmed_at ? "Bekræftet " + owDate(x.confirmed_at, true) : "";
+    var conf = x.source === "regneark" ? "Ønske ikke bekræftet (fra det gamle regneark)" : x.confirmed_at ? "Ønske bekræftet " + owDate(x.confirmed_at, true) : "";
     var contact = (!mine && (x.mail || x.tlf) ? '<button class="btn small owwrite" type="button" data-owwrite="' + x.id + '">' + OW_I_MAIL + "<span>Skriv til " + esc(owFirst(x)) + "</span></button>" : "") +
       (x.mail ? '<span class="owcl"><a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a></span>" : "") +
       (x.tlf ? '<span class="owcl"><a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a></span>" : "") +
@@ -5367,7 +5367,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 335;
+var APP_VERSION = 336;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

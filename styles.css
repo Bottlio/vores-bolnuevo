@@ -1531,3 +1531,5 @@ a.btn{text-decoration:none;display:inline-block}
 .owconfline{margin:0 0 6px;font-size:.84rem;color:var(--muted)}
 .owcontact{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .owcontact .owwrite{margin-bottom:2px}
+/* v336: på computer står datoen i kolonnen Bekræftet – ingen ekstra linje */
+@media (min-width:700px){.owconfline{display:none}}
