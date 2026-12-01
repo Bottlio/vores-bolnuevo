@@ -1955,18 +1955,19 @@ function owVisible(x) {
 }
 function owLejl(n) { return n + (n === 1 ? " lejlighed" : " lejligheder"); }
 function owTitle(x) {
-  if (x.kind === "soeger") return "Søger " + owLejl(x.apartments || 1) + " · " + owWeeksTxt(x.week_from, x.week_to);
+  if (x.kind === "soeger") return "Søger " + owLejl(x.apartments || 1) + " · " + (x.week_from ? owWeeksTxt(x.week_from, x.week_to) : "uge ikke angivet · " + x.year);
   if (x.kind === "saelger_uge") return "Sælger " + owWeeksTxt(x.week_from, x.week_to) + " · " + owLejl(x.apartments || 1) + " · " + owUntil(x);
-  return (x.kind === "saelger_point" ? "Sælger " : "Køber ") + x.points + " point · " + x.year;
+  return (x.kind === "saelger_point" ? "Sælger " : "Køber ") + (x.points ? x.points + " point" : "point (antal ikke angivet)") + " · " + x.year;
 }
 function owCard(x, doneList) {
   var mine = ui.user && x.created_by === ui.user.id, tel = String(x.tlf || "").replace(/[^\d+]/g, "");
   var h = '<article class="akcard owcard"><h3>' + esc(owTitle(x)) + "</h3>" +
-    '<p class="owwho"><b>' + esc(x.name || "") + "</b>" + (x.andel_label ? " · andel " + esc(x.andel_label) : "") + (mine ? " · <i>dit ønske</i>" : "") + "<br>" +
+    '<p class="owwho"><b>' + esc(x.name || (x.andel_label ? "Andel " + x.andel_label : "Ukendt")) + "</b>" + (x.andel_label && x.name ? " · andel " + esc(x.andel_label) : "") + (mine ? " · <i>dit ønske</i>" : "") + "<br>" +
     (x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : "") + (x.mail && x.tlf ? " · " : "") + (x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : "") + "</p>";
   if (x.kind === "saelger_uge" && x.apt) h += '<div class="owsub"><span class="owk">Lejlighed</span>' + esc(x.apt) + "</div>";
   if (x.swap_from) h += '<div class="owsub"><span class="owk">Kan give i bytte</span>' + (x.swap_apt ? "Lejl. " + esc(x.swap_apt) + " i " : "") + esc(owWeeksTxt(x.swap_from, x.swap_to)) + "</div>";
   if (x.note) h += '<div class="owsub"><span class="owk">Bemærkning</span>' + esc(x.note) + "</div>";
+  if (x.source === "regneark") return h + '<div class="owsub owsheet"><span class="owk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + "</span>«" + esc(x.sheet_text || "") + '»<span class="hint">Rettes i det gamle regneark, mens det bruges.</span></div></article>';
   var del = ui.owConfirm === x.id ? '<button class="btn danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
   if (mine && doneList) h += '<div class="row owbtns"><button class="btn" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
   else if (mine) h += '<div class="row owbtns"><button class="btn primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
@@ -1977,9 +1978,11 @@ function owPageHtml() {
   if (owCan === null) { loadOwCan(); return '<p class="loading">Henter…</p>'; }
   if (!owShow()) return '<section class="panel"><h2>Ønskebrønden</h2><p>Ønskebrønden er kun for andelshavere.</p></section>';
   if (!owData) { loadOw(); return '<p class="loading">Henter ønsker…</p>'; }
+  owAutoSync();
   var h = '<section class="akhead"><h2>Ønskebrønden</h2>' + (!ui.owForm ? '<button class="fab" type="button" data-ownew="1"><span aria-hidden="true">+</span> Nyt ønske</button>' : "") + "</section>";
   h += testNote("Ønskebrønden er under opbygning og kan kun ses af dig som administrator. Andelshavere kan ikke se den endnu.");
   h += '<p class="lead owlead">Find en lejlighed i en bestemt uge, sælg en uge, du ikke skal bruge, eller køb og sælg point. I kontakter hinanden direkte på mail eller telefon.</p>';
+  if (me && me.admin) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + "</button></div>" + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
   if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
   if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   if (ui.owForm) h += owFormHtml();
@@ -2043,16 +2046,46 @@ async function owSave() {
   if (r.error) { ui.owErr = r.error.message; render(); return; }
   ui.owForm = false; ui.owDraft = null; ui.owTab = k; owData = null; render();
 }
+// Testperioden: opslagene fra det gamle regneark hentes, når administratoren åbner Ønskebrønden (højst hvert 10. minut) og med knappen
+function owAutoSync() {
+  if (!me || !me.admin || ui.owSyncing) return;
+  var last = 0; try { last = +localStorage.getItem("bol_owsync") || 0; } catch (x) {}
+  if (Date.now() - last < 600000) return;
+  try { localStorage.setItem("bol_owsync", String(Date.now())); } catch (x) {}
+  setTimeout(function () { owSync(true); }, 0);
+}
+async function owSync(auto) {
+  ui.owSyncing = true; if (!auto) ui.owSyncMsg = ""; render();
+  try {
+    var r = await sb.functions.invoke("oensker-sync", { body: {} }), x = r.data || {};
+    ui.owSyncMsg = r.error ? "Det lykkedes ikke at hente regnearket." : x.error ? x.error :
+      "Hentet fra regnearket: " + x.opslag + " opslag (" + x.nye + " nye" + (x.fjernet ? ", " + x.fjernet + " fjernet" : "") + ")." + (x.til_gennemsyn && x.til_gennemsyn.length ? " " + x.til_gennemsyn.length + " rækker skal tjekkes – de er mærket \"tjek opdelingen\"." : "");
+    try { localStorage.setItem("bol_owsync", String(Date.now())); } catch (e2) {}
+  } catch (e) { ui.owSyncMsg = "Det lykkedes ikke at hente regnearket."; }
+  ui.owSyncing = false; owData = null; render();
+}
+function owCsv() {
+  var K = {}; OW_KINDS.forEach(function (k) { K[k[0]] = k[1]; });
+  var head = ["Slags", "År", "Fra uge", "Til og med uge", "Antal lejligheder", "Lejlighed", "Point", "Bytte fra uge", "Bytte til og med uge", "Bytte lejlighed", "Bemærkning", "Navn", "Andel", "Mail", "Telefon", "Kilde", "Tekst i regnearket", "Oprettet", "Ordnet"];
+  var rows = [head].concat((owData && owData.list || []).map(function (x) {
+    return [K[x.kind] || x.kind, x.year, x.week_from, x.week_to, x.apartments, x.apt, x.points, x.swap_from, x.swap_to, x.swap_apt, x.note, x.name, x.andel_label, x.mail, x.tlf, x.source === "regneark" ? "Regnearket" : "Appen", x.sheet_text, x.created_at ? dayKey(new Date(x.created_at)) : "", x.done_at ? dayKey(new Date(x.done_at)) : ""];
+  }));
+  var q = function (v) { v = v == null ? "" : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var blob = new Blob(["\ufeff" + rows.map(function (r) { return r.map(q).join(";"); }).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "oenskebroenden-" + dayKey(new Date()) + ".csv"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
 async function owAct(fn, args) {
   ui.owErr = ""; var r = await fn(args);
   if (r && r.error) { ui.owErr = "Det lykkedes ikke: " + r.error.message; }
   ui.owConfirm = null; owData = null; render();
 }
 document.addEventListener("click", function (e) {
-  var t = e.target.closest && e.target.closest("[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.owsync) { owSync(false); return; }
+  if (ds.owcsv) { owCsv(); return; }
   if (ds.ownew) { ui.owForm = true; ui.owErr = ""; ui.owDraft = { kind: ui.owTab || "soeger", apartments: "1" }; render(); return; }
   if (ds.owclose) { ui.owForm = false; ui.owDraft = null; ui.owErr = ""; render(); return; }
   if (ds.owkind) { owGrab(); ui.owDraft.kind = ds.owkind; ui.owErr = ""; render(); return; }
@@ -5070,7 +5103,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 304;
+var APP_VERSION = 305;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
