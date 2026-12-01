@@ -2087,7 +2087,7 @@ function owRow(x, doneList) {
   var w = isPts ? (x.points ? x.points + " point" : "Point") : (x.week_from ? (x.week_to && x.week_to !== x.week_from ? "Uge " + x.week_from + "–" + x.week_to : "Uge " + x.week_from) : "Uge ?");
   var a = isPts ? "" : (x.apartments || 1) + " lejl.";
   var who = esc(x.name || (x.andel_label ? "Andel " + x.andel_label : "Ukendt")) + (x.name && x.andel_label ? ' <span class="owlab">' + esc(x.andel_label) + "</span>" : "") +
-    (x.source !== "regneark" && x.confirmed_at ? ' <span class="owlab owconf">· bekræftet ' + esc(owDate(x.confirmed_at)) + "</span>" : "");
+    (x.source !== "regneark" && x.confirmed_at ? ' <span class="owlab owconf">Ønske bekræftet ' + esc(owDate(x.confirmed_at, true)) + "</span>" : "");
   var sw = x.swap_from ? "Bytte: " + (x.swap_apt ? "lejl. " + x.swap_apt + " " : "") + owWeeksTxt(x.swap_from, x.swap_to) : "";
   var extra = [x.kind === "saelger_uge" && x.week_from ? owUntil(x) : "", x.kind === "saelger_uge" && x.apt ? "Lejl. " + x.apt : "", sw, x.note || ""].filter(Boolean).join(" · ");
   var tel = String(x.tlf || "").replace(/[^\d+]/g, "");
@@ -2108,7 +2108,6 @@ function owRow(x, doneList) {
       (x.tlf ? '<span class="owcl"><a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a></span>" : "") +
       (!x.mail && !x.tlf ? '<span class="owlab">Ikke angivet</span>' : "");
     h += '<div class="owdet">' +
-      (conf ? '<p class="owconfline">' + esc(conf) + "</p>" : "") +
       line(x.kind === "saelger_uge" ? "Sælger" : isPts ? "Ønske" : "Søger", esc(what)) +
       line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
       line("Bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
@@ -5367,7 +5366,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 336;
+var APP_VERSION = 337;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

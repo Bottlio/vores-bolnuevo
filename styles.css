@@ -1527,9 +1527,11 @@ a.btn{text-decoration:none;display:inline-block}
 }
 
 /* v335: ny rækkefølge i udfoldet ønske */
-.owr.open .owconf{display:none}
 .owconfline{margin:0 0 6px;font-size:.84rem;color:var(--muted)}
 .owcontact{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .owcontact .owwrite{margin-bottom:2px}
 /* v336: på computer står datoen i kolonnen Bekræftet – ingen ekstra linje */
 @media (min-width:700px){.owconfline{display:none}}
+/* v337: "Ønske bekræftet …" står kun i linjen (også når den er åben); andelsnummeret knækker ikke */
+.ow-n .owlab{white-space:nowrap}
+.owr.open .ow-n .owconf{font-weight:400;color:var(--muted);font-size:.82rem;margin-top:2px}
