@@ -2005,7 +2005,7 @@ function owPreviewHtml() {
   else h += "<ul>" + p.list.map(function (x) { return "<li>" + esc(x.handling === "skjules" ? "Ville blive skjult: " : "Ville få påmindelse: ") + esc((x.name || "?") + " – " + owTitle(x)) + "</li>"; }).join("") + "</ul>";
   return h + '<p><button class="linkbtn" type="button" data-owprev="0">Skjul</button></p></div>';
 }
-// Før AHbooking (Christian 1/12): vises kun, når der er ønsker om en lejlighed inden for de næste 12 uger, og kun for dem, der kan se Ønskebrønden
+// Før AHbooking: boksen "Skal du frigive en uge?" (owSoonCount bruges ikke længere til at styre den)
 function owSoonCount() {
   if (!owShow() || !owData) return 0;
   var t = new Date(); t.setHours(0, 0, 0, 0); var lim = new Date(t); lim.setDate(lim.getDate() + 84);
@@ -2016,7 +2016,8 @@ function owSoonCount() {
 }
 document.addEventListener("click", function (e) {
   var a = e.target.closest && e.target.closest("a.m-ah");
-  if (a && owSoonCount() > 0) { e.preventDefault(); ui.ahAsk = true; render(); return; }
+  // Christian 1/12: altid – de fleste frigiver i god tid (ikke kun inden for 12 uger). Kun for dem, der kan se Ønskebrønden.
+  if (a && owShow()) { e.preventDefault(); ui.ahAsk = true; render(); return; }
   var t = e.target.closest && e.target.closest("[data-ahask],[data-ahgo]");
   if (!t) return;
   ui.ahAsk = false;
@@ -5199,7 +5200,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 312;
+var APP_VERSION = 313;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
