@@ -1985,7 +1985,7 @@ function owRow(x, doneList) {
   var tel = String(x.tlf || "").replace(/[^\d+]/g, "");
   var h = '<div class="owr' + (isPts ? " pts" : "") + (open ? " open" : "") + '" data-owopen="' + x.id + '" role="button" tabindex="0" aria-expanded="' + open + '">' +
     '<span class="ow-w">' + esc(w) + (x.review ? ' <span class="owrev" title="Tjek opdelingen">⚠</span>' : "") + "</span>" + (isPts ? "" : '<span class="ow-a">' + esc(a) + "</span>") +
-    '<span class="ow-n">' + (isPts ? "" : '<span class="ow-am">' + esc(a) + " · </span>") + who + "</span>" + '<span class="ow-s">' + esc(extra) + "</span>" + '<span class="ow-arr" aria-hidden="true">' + (open ? "⌄" : "›") + "</span>";
+    '<span class="ow-n">' + (isPts ? "" : '<span class="ow-am">' + esc(a) + " · </span>") + who + "</span>" + '<span class="ow-s">' + esc(extra) + "</span>" + '<span class="ow-arr" aria-hidden="true">' + (open ? "Luk ⌃" : "›") + "</span>";
   if (open) {
     // Udfoldet: tydelige linjer med overskrift, og teksten fra regnearket i sit eget felt (Christian 1/12)
     var line = function (k, v) { return v ? '<div class="owdl"><span class="owdk">' + k + '</span><span class="owdv">' + v + "</span></div>" : ""; };
@@ -2007,7 +2007,7 @@ function owRow(x, doneList) {
       else if (mine) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
       else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
     }
-    h += "</div>";
+    h += '<p class="owclose"><button class="btn small" type="button" data-owopen="' + x.id + '">⌃ Luk</button></p></div>';
   }
   return h + "</div>";
 }
@@ -2123,7 +2123,7 @@ async function owAct(fn, args) {
 }
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
-  if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); return; }
+  if (ro && (!e.target.closest(".owdet") || e.target.closest(".owclose"))) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); return; }
   var t = e.target.closest && e.target.closest("[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
@@ -5147,7 +5147,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 308;
+var APP_VERSION = 309;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
