@@ -1975,11 +1975,38 @@ function owCard(x, doneList) {
   return h + "</article>";
 }
 // Én linje pr. opslag (Christian 1/12: "for uoverskueligt" med kasser). Tryk på linjen viser kontakt, bemærkning og knapper.
+function owDate(t, long) { var d = new Date(t); return d.getDate() + ". " + DA_MON[d.getMonth()] + (long || d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : ""); }
+// Svar fra knapperne i påmindelses-mailen: ?ow=<nøgle>&svar=ja|nej (virker uden login). Påmindelser sendes IKKE endnu (Christian 1/12).
+(function () {
+  var q = /[?&]ow=([0-9a-f-]{36})&svar=(ja|nej)/.exec(location.search); if (!q) return;
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (x) {}
+  sb.rpc("wish_answer", { p_token: q[1], p_keep: q[2] === "ja" }).then(function (r) {
+    var d = r.data || {}, what = d.week_from ? "uge " + d.week_from + (d.week_to && d.week_to !== d.week_from ? "–" + d.week_to : "") + " " + d.year : (d.points ? d.points + " point " : "point ") + d.year;
+    ui.msg = r.error || !d.ok ? "Linket virker ikke længere. Log ind og se dit ønske i Ønskebrønden." : d.keep ? "Tak! Dit ønske om " + what + " står stadig i Ønskebrønden." : "Tak! Dit ønske om " + what + " er fjernet fra Ønskebrønden.";
+    owData = null; render();
+  });
+})();
+async function owPreview() {
+  ui.owPrev = { loading: true }; render();
+  var r = await sb.rpc("wish_remind_preview");
+  ui.owPrev = { list: r.data || [], err: r.error ? r.error.message : "" }; render();
+}
+function owPreviewHtml() {
+  var p = ui.owPrev; if (!p) return "";
+  var h = '<div class="owsheetbox owprev"><p class="owdk">Påmindelser – kun en prøve, der sendes ingen mails</p>';
+  if (p.loading) return h + "<p>Henter…</p></div>";
+  if (p.err) return h + '<p class="error">' + esc(p.err) + "</p></div>";
+  h += '<p class="owlab">Et ønske fra appen får "Stadig aktuelt?" efter 28 dage uden bekræftelse og skjules 14 dage efter en ubesvaret påmindelse. Opslag fra regnearket får ingen påmindelse.</p>';
+  if (!p.list.length) h += "<p>Lige nu ville ingen få en påmindelse.</p>";
+  else h += "<ul>" + p.list.map(function (x) { return "<li>" + esc(x.handling === "skjules" ? "Ville blive skjult: " : "Ville få påmindelse: ") + esc((x.name || "?") + " – " + owTitle(x)) + "</li>"; }).join("") + "</ul>";
+  return h + '<p><button class="linkbtn" type="button" data-owprev="0">Skjul</button></p></div>';
+}
 function owRow(x, doneList) {
   var isPts = !owIsWeek(x.kind), open = ui.owOpen === x.id, mine = ui.user && x.created_by === ui.user.id;
   var w = isPts ? (x.points ? x.points + " point" : "Point") : (x.week_from ? (x.week_to && x.week_to !== x.week_from ? "Uge " + x.week_from + "–" + x.week_to : "Uge " + x.week_from) : "Uge ?");
   var a = isPts ? "" : (x.apartments || 1) + " lejl.";
-  var who = esc(x.name || (x.andel_label ? "Andel " + x.andel_label : "Ukendt")) + (x.name && x.andel_label ? ' <span class="owlab">' + esc(x.andel_label) + "</span>" : "") + (mine ? ' <span class="owlab">· dit</span>' : "");
+  var who = esc(x.name || (x.andel_label ? "Andel " + x.andel_label : "Ukendt")) + (x.name && x.andel_label ? ' <span class="owlab">' + esc(x.andel_label) + "</span>" : "") + (mine ? ' <span class="owlab">· dit</span>' : "") +
+    (x.source !== "regneark" && x.confirmed_at ? ' <span class="owlab owconf">· bekræftet ' + esc(owDate(x.confirmed_at)) + "</span>" : "");
   var sw = x.swap_from ? "Bytte: " + (x.swap_apt ? "lejl. " + x.swap_apt + " " : "") + owWeeksTxt(x.swap_from, x.swap_to) : "";
   var extra = [x.kind === "saelger_uge" && x.week_from ? owUntil(x) : "", x.kind === "saelger_uge" && x.apt ? "Lejl. " + x.apt : "", sw, x.note || ""].filter(Boolean).join(" · ");
   var tel = String(x.tlf || "").replace(/[^\d+]/g, "");
@@ -2000,11 +2027,12 @@ function owRow(x, doneList) {
       line(x.kind === "saelger_uge" ? "Sælger" : isPts ? "Ønske" : "Søger", esc(what)) +
       line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
       line("Kan give i bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
-      line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "");
+      line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "") +
+      line("Bekræftet", x.source === "regneark" ? '<span class="owlab">Ikke bekræftet (fra det gamle regneark)</span>' : x.confirmed_at ? esc(owDate(x.confirmed_at, true)) : "");
     if (x.source === "regneark") h += '<div class="owsheetbox"><p class="owdk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + '</p><p class="owsq">«' + esc(x.sheet_text || "") + '»</p><p class="owlab">Rettes i det gamle regneark, mens det bruges.</p></div>';
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
       if (mine && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
-      else if (mine) h += '<div class="row owbtns"><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
+      else if (mine) h += '<div class="row owbtns"><button class="btn small" type="button" data-owconfirmed="' + x.id + '">Stadig aktuelt</button><button class="btn small primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn small" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
       else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
     }
     h += "</div>";
@@ -2024,7 +2052,7 @@ function owPageHtml() {
   var h = '<section class="akhead"><h2>Ønskebrønden</h2>' + (!ui.owForm ? '<button class="fab" type="button" data-ownew="1"><span aria-hidden="true">+</span> Nyt ønske</button>' : "") + "</section>";
   h += testNote("Ønskebrønden er under opbygning og kan kun ses af dig som administrator. Andelshavere kan ikke se den endnu.");
   h += '<p class="lead owlead">Find en lejlighed i en bestemt uge, sælg en uge, du ikke skal bruge, eller køb og sælg point. I kontakter hinanden direkte på mail eller telefon.</p>';
-  if (me && me.admin) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + "</button></div>" + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
+  if (me && me.admin) h += '<div class="row sbtools"><button class="btn small" type="button" data-owcsv="1">Hent som regneark</button><button class="btn small" type="button" data-owsync="1"' + (ui.owSyncing ? " disabled" : "") + ">" + (ui.owSyncing ? "Henter fra regnearket…" : "Opdater fra det gamle regneark") + '</button><button class="btn small" type="button" data-owprev="1">Påmindelser (prøve)</button></div>' + owPreviewHtml() + (ui.owSyncMsg ? '<p class="hint owsyncmsg">' + esc(ui.owSyncMsg) + "</p>" : "");
   if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
   if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
   if (ui.owForm) h += owFormHtml();
@@ -2124,10 +2152,12 @@ async function owAct(fn, args) {
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
   if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); return; }
-  var t = e.target.closest && e.target.closest("[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.owprev) { if (ds.owprev === "1") owPreview(); else { ui.owPrev = null; render(); } return; }
+  if (ds.owconfirmed) { owAct(function (id) { return sb.rpc("wish_confirm", { p_id: id }); }, ds.owconfirmed); return; }
   if (ds.owsync) { owSync(false); return; }
   if (ds.owcsv) { owCsv(); return; }
   if (ds.ownew) { ui.owForm = true; ui.owErr = ""; ui.owDraft = { kind: ui.owTab || "soeger", apartments: "1" }; render(); return; }
@@ -5147,7 +5177,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 310;
+var APP_VERSION = 311;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

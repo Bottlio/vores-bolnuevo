@@ -1458,3 +1458,4 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .owr.open>.ow-w,.owr.open>.ow-a,.owr.open>.ow-n{font-size:1.12rem;font-weight:700;color:var(--sea)}
 .owr.open>.ow-n .owlab,.owr.open>.ow-n .ow-am{font-weight:700;color:var(--sea)}
 .owr.open>.ow-arr{font-size:1.12rem;font-weight:700}
+.owprev ul{margin:6px 0;padding-left:18px}.owprev{margin:0 0 12px}.owconf{font-weight:400}
