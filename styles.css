@@ -1481,3 +1481,6 @@ a.btn{text-decoration:none;display:inline-block}
 .owhsort{font:inherit;background:none;border:0;padding:0;color:inherit;letter-spacing:inherit;text-transform:inherit;font-weight:700;cursor:pointer}
 .owhsort.on{color:var(--sea)}
 @media (min-width:700px){.owsortbar{display:none}}
+/* v319: knapperne i "Skal du frigive en uge?" side om side, også på telefon */
+.ahask .wizfoot{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;justify-content:stretch}
+.ahask .wizfoot .btn{flex:1 1 0;min-width:0;white-space:normal;text-align:center;padding:10px 8px;line-height:1.25}
