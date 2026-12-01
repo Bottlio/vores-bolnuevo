@@ -80,16 +80,18 @@ Deno.serve(async (req) => {
     const nrc = nr.replace(/\D/g, "");
     if (!nrc && !mail && !tlf) continue;   // række uden andelsnummer og kontakt
     let andel = nrc ? byNr[nrc.padStart(3, "0")] : undefined;
+    let alt: string[] | null = null;   // flere mulige andele (Christian 1/12: vis "MAZ-013 eller MAZ-044 – spørg")
     if (!andel && !nrc && mail) {
       const set = andelsByMail[mail.toLowerCase().trim()];
       if (set && set.size === 1) { const id = [...set][0]; andel = { id, label: byId[id] }; }
+      else if (set && set.size > 1) alt = [...set].map((id) => byId[id]).sort();
     }
     const rowKey = year + "|" + nrc + "|" + text.toLowerCase().replace(/\s+/g, " ");
     const k = contactFor(mail, andel?.id);
     parseRow(text, year).forEach((o, i) => {
       if (o.review) review.push(text);
       out.push({
-        source: "regneark", sheet_key: rowKey + "#" + i, sheet_text: text, sheet_andelsnr: nrc || null, review: !!o.review,
+        source: "regneark", sheet_key: rowKey + "#" + i, sheet_text: text, sheet_andelsnr: nrc || null, review: !!o.review, ah_alt: alt,
         created_by: null, andel_id: andel ? andel.id : null, andel_label: andel ? andel.label : (nrc ? "nr. " + nrc : null),
         // Mail og telefon kommer ALTID fra andelshaverlisten (Christian 1/12: "altid – fremover er det jo præcis det vi gør").
         // Regnearkets mail bruges kun til at finde personen; regnearkets værdier bruges kun, hvis personen ikke findes i listen.

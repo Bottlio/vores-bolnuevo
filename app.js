@@ -2049,6 +2049,9 @@ function owMsg(x) {
     : x.kind === "saelger_uge" ? "Jeg så i Ønskebrønden, at du sælger " + uge + ". Er den stadig til salg?"
     : x.kind === "saelger_point" ? "Jeg så i Ønskebrønden, at du sælger " + (x.points ? x.points + " point" : "point") + " for " + x.year + ". Jeg vil gerne købe. Er de stadig til salg?"
     : "Jeg så i Ønskebrønden, at du gerne vil købe " + (x.points ? x.points + " point" : "point") + " for " + x.year + ". Jeg har point til salg.";
+  // Eget AHbooking-nummer kun når den anden skal overføre noget til mig (Christian 1/12: enig)
+  var mine = me && me.label && String(me.label).split("-")[1];
+  if (mine && (x.kind === "saelger_uge" || x.kind === "saelger_point")) body += " Mit andelsnr. i AHbooking er MAZ-" + mine + ".";
   return hej + " " + body + " Hilsen " + ((me && me.name) || "") + (me && me.label ? ", andel " + me.label : "") + ".";
 }
 function owAh(x) { var n = String(x && x.andel_label || "").split("-")[1]; return n ? "MAZ-" + n : ""; }
@@ -2096,6 +2099,7 @@ function owRow(x, doneList) {
       : owLejl(x.apartments || 1) + (x.week_from ? " · " + owWeeksTxt(x.week_from, x.week_to) : "") + " · " + x.year + (x.kind === "saelger_uge" && x.week_from ? " (" + owUntil(x) + ")" : "");
     h += '<div class="owdet">' +
       line("Andelshaver", esc(x.name || "–") + (x.andel_label ? ' <span class="owlab">andel ' + esc(x.andel_label) + "</span>" : "")) +
+      (!owAh(x) && x.ah_alt && x.ah_alt.length > 1 ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv">Andelsnr. <strong>' + x.ah_alt.map(function (l) { return esc("MAZ-" + String(l).split("-")[1]); }).join("</strong> eller <strong>") + '</strong><br><span class="hint">' + esc(owFirst(x)) + " har " + x.ah_alt.length + " andele (" + esc(x.ah_alt.join(", ")) + "). Spørg, hvilken ugen skal overføres til.</span></span></div>" : "") +
       (owAh(x) ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv owah">Andelsnr. <strong>' + esc(owAh(x)) + '</strong> <button class="btn small owahcopy" type="button" data-owahcopy="' + x.id + '" aria-label="Kopiér andelsnummer" title="Kopiér andelsnummer">' + (ui.owAhCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></span></div>" : "") +
       line("Mail", x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
       line("Telefon", x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
@@ -5320,7 +5324,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 325;
+var APP_VERSION = 326;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
