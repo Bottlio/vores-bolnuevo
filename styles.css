@@ -1448,3 +1448,9 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .owsheetbox .owlab{font-size:.82rem}
 @media (max-width:560px){.owdl{grid-template-columns:1fr;gap:0}}
 .owr.open .ow-s{display:none}
+/* v308: tydeligere udfoldet linje (Christian 1/12: "lidt mere farveforskel") */
+.owr.open{background:#e9f2f3;border-top-color:#b9d3d7}
+.owr.open+.owr{border-top-color:#b9d3d7}
+.owr.open .ow-w,.owr.open .ow-arr{color:var(--sea)}
+.owr.open .owdl{border-top-color:#cfe0e3}
+.owr.open .owsheetbox{border-color:#b9d3d7}
