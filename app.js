@@ -2025,6 +2025,10 @@ document.addEventListener("click", function (e) {
   render();
 });
 // Færdigskrevet besked til den, der har ønsket (Christian 1/12: "ja, enig – det skal også være muligt at kopiere teksten")
+var OW_I_MAIL = licon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>');
+var OW_I_SMS = licon('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>');
+var OW_I_COPY = licon('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>');
+var OW_I_OK = licon('<path d="M5 12.5 10 17l9-10"/>');
 function owMsg(x) {
   var names = String(x.name || "").split(" / ").map(function (n) { return n.trim().split(" ")[0]; }).filter(Boolean);
   var hej = names.length ? "Hej " + (names.length > 1 ? names.slice(0, -1).join(", ") + " og " + names[names.length - 1] : names[0]) + "." : "Hej.";
@@ -2068,10 +2072,10 @@ function owRow(x, doneList) {
       line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
       line("Kan give i bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
       line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "") +
-      (!mine && (x.mail || x.tlf) ? '<div class="owdl"><span class="owdk">Skriv til</span><span class="owdv"><span class="owmsg">' + esc(owMsg(x)) + '</span><span class="row owbtns">' +
-        (x.mail ? '<a class="btn small" href="mailto:' + esc(x.mail) + "?subject=" + encodeURIComponent("Dit ønske i Ønskebrønden") + "&body=" + encodeURIComponent(owMsg(x)) + '">Skriv mail</a>' : "") +
-        (tel ? '<a class="btn small" href="sms:' + esc(tel) + "?&body=" + encodeURIComponent(owMsg(x)) + '">Send sms</a>' : "") +
-        '<button class="btn small" type="button" data-owcopy="' + x.id + '">' + (ui.owCopied === x.id ? "✓ Kopieret" : "Kopiér tekst") + "</button></span></span></div>" : "") +
+      (!mine && (x.mail || x.tlf) ? '<div class="owdl"><span class="owdk">Skriv til</span><span class="owdv"><span class="owmsg">' + esc(owMsg(x)) + '</span><span class="row owbtns owicons">' +
+        (x.mail ? '<a class="btn small" href="mailto:' + esc(x.mail) + "?subject=" + encodeURIComponent("Dit ønske i Ønskebrønden") + "&body=" + encodeURIComponent(owMsg(x)) + '" aria-label="Skriv mail" title="Skriv mail">' + OW_I_MAIL + "</a>" : "") +
+        (tel ? '<a class="btn small" href="sms:' + esc(tel) + "?&body=" + encodeURIComponent(owMsg(x)) + '" aria-label="Send sms" title="Send sms">' + OW_I_SMS + "</a>" : "") +
+        '<button class="btn small" type="button" data-owcopy="' + x.id + '" aria-label="Kopiér tekst" title="Kopiér tekst">' + (ui.owCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></span></span></div>" : "") +
       line("Bekræftet", x.source === "regneark" ? '<span class="owlab">Ikke bekræftet (fra det gamle regneark)</span>' : x.confirmed_at ? esc(owDate(x.confirmed_at, true)) : "");
     if (x.source === "regneark") h += '<div class="owsheetbox"><p class="owdk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + '</p><p class="owsq">«' + esc(x.sheet_text || "") + '»</p><p class="owlab">Rettes i det gamle regneark, mens det bruges.</p></div>';
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
@@ -5222,7 +5226,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 314;
+var APP_VERSION = 315;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
