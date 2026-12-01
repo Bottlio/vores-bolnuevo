@@ -1459,3 +1459,7 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .owr.open>.ow-n .owlab,.owr.open>.ow-n .ow-am{font-weight:700;color:var(--sea)}
 .owr.open>.ow-arr{font-size:1.12rem;font-weight:700}
 .owprev ul{margin:6px 0;padding-left:18px}.owprev{margin:0 0 12px}.owconf{font-weight:400}
+/* v314: færdigskrevet besked */
+.owmsg{display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.92rem;line-height:1.45}
+.owdv .owbtns{margin-top:8px;gap:6px}
+a.btn{text-decoration:none;display:inline-block}

@@ -2024,6 +2024,23 @@ document.addEventListener("click", function (e) {
   if (t.dataset.ahgo) { window.open("https://ahbooking.dk/", "_blank", "noopener"); }
   render();
 });
+// Færdigskrevet besked til den, der har ønsket (Christian 1/12: "ja, enig – det skal også være muligt at kopiere teksten")
+function owMsg(x) {
+  var names = String(x.name || "").split(" / ").map(function (n) { return n.trim().split(" ")[0]; }).filter(Boolean);
+  var hej = names.length ? "Hej " + (names.length > 1 ? names.slice(0, -1).join(", ") + " og " + names[names.length - 1] : names[0]) + "." : "Hej.";
+  var uge = owWeeksTxt(x.week_from, x.week_to) + " " + x.year;
+  var body = x.kind === "soeger" ? "Jeg så dit ønske i Ønskebrønden om " + owLejl(x.apartments || 1) + " i " + uge + ". Jeg har måske en lejlighed til dig."
+    : x.kind === "saelger_uge" ? "Jeg så i Ønskebrønden, at du sælger " + uge + ". Er den stadig til salg?"
+    : x.kind === "saelger_point" ? "Jeg så i Ønskebrønden, at du sælger " + (x.points ? x.points + " point" : "point") + " for " + x.year + ". Jeg vil gerne købe. Er de stadig til salg?"
+    : "Jeg så i Ønskebrønden, at du gerne vil købe " + (x.points ? x.points + " point" : "point") + " for " + x.year + ". Jeg har point til salg.";
+  return hej + " " + body + " Hilsen " + ((me && me.name) || "") + (me && me.label ? ", andel " + me.label : "") + ".";
+}
+function owCopy(id) {
+  var x = (owData && owData.list || []).filter(function (w) { return w.id === id; })[0]; if (!x) return;
+  var t = owMsg(x), done = function () { ui.owCopied = id; render(); setTimeout(function () { if (ui.owCopied === id) { ui.owCopied = null; render(); } }, 2500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() { var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); done(); }
+}
 function owRow(x, doneList) {
   var isPts = !owIsWeek(x.kind), open = ui.owOpen === x.id, mine = ui.user && x.created_by === ui.user.id;
   var w = isPts ? (x.points ? x.points + " point" : "Point") : (x.week_from ? (x.week_to && x.week_to !== x.week_from ? "Uge " + x.week_from + "–" + x.week_to : "Uge " + x.week_from) : "Uge ?");
@@ -2051,6 +2068,10 @@ function owRow(x, doneList) {
       line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
       line("Kan give i bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
       line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "") +
+      (!mine && (x.mail || x.tlf) ? '<div class="owdl"><span class="owdk">Skriv til</span><span class="owdv"><span class="owmsg">' + esc(owMsg(x)) + '</span><span class="row owbtns">' +
+        (x.mail ? '<a class="btn small" href="mailto:' + esc(x.mail) + "?subject=" + encodeURIComponent("Dit ønske i Ønskebrønden") + "&body=" + encodeURIComponent(owMsg(x)) + '">Skriv mail</a>' : "") +
+        (tel ? '<a class="btn small" href="sms:' + esc(tel) + "?&body=" + encodeURIComponent(owMsg(x)) + '">Send sms</a>' : "") +
+        '<button class="btn small" type="button" data-owcopy="' + x.id + '">' + (ui.owCopied === x.id ? "✓ Kopieret" : "Kopiér tekst") + "</button></span></span></div>" : "") +
       line("Bekræftet", x.source === "regneark" ? '<span class="owlab">Ikke bekræftet (fra det gamle regneark)</span>' : x.confirmed_at ? esc(owDate(x.confirmed_at, true)) : "");
     if (x.source === "regneark") h += '<div class="owsheetbox"><p class="owdk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + '</p><p class="owsq">«' + esc(x.sheet_text || "") + '»</p><p class="owlab">Rettes i det gamle regneark, mens det bruges.</p></div>';
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
@@ -2175,10 +2196,11 @@ async function owAct(fn, args) {
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
   if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); return; }
-  var t = e.target.closest && e.target.closest("[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { ui.ahAsk = false; if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.owcopy) { owCopy(ds.owcopy); return; }
   if (ds.owprev) { if (ds.owprev === "1") owPreview(); else { ui.owPrev = null; render(); } return; }
   if (ds.owconfirmed) { owAct(function (id) { return sb.rpc("wish_confirm", { p_id: id }); }, ds.owconfirmed); return; }
   if (ds.owsync) { owSync(false); return; }
@@ -5200,7 +5222,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 313;
+var APP_VERSION = 314;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
