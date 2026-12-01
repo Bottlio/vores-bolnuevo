@@ -1454,7 +1454,7 @@ var ICON_SHIELD = licon('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V
 var ICON_ADMIN = licon('<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>');
 var ICON_UPLOAD = licon('<path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>');
 function renderGate() {
-  setTop(headerHtml() + (ui.member && ["akt", "udstyr", "sortbog"].indexOf(ui.page) >= 0 ? heroHtml() : "")); toolbar(false);
+  setTop(headerHtml() + (ui.member && ["akt", "udstyr", "sortbog", "oensker"].indexOf(ui.page) >= 0 ? heroHtml() : "")); toolbar(false);
   var html = "";
   if (ui.msg) html += '<p class="notice" role="status">' + esc(ui.msg) + "</p>";
   html += screenNote() + inAppNote();
@@ -1468,6 +1468,7 @@ function renderGate() {
   else if (ui.page === "opslag" && me && me.canPost) html += '<h2 class="pagetitle">Opslag på skærmen</h2><section class="panel">' + noticesAdminHtml() + "</section>";
   else if (ui.page === "udstyr" && ui.member) html += udstyrPageHtml();
   else if (ui.page === "sortbog" && ui.member) html += sortbogPageHtml();
+  else if (ui.page === "oensker" && ui.member) html += owPageHtml();
   else if (!ui.user) {
     html += '<section class="welcome"><p class="lead">Andelshavernes egen app til Laderita de Bolnuevo: en guide til området med andelshavernes tips til spisesteder, strande, udsigtspunkter, dagsture og det praktiske. Booking af udstyr, fælles aktiviteter og den sorte bog er under afprøvning. Andelshavere logger ind med den mail, der står i andelshaverlisten. Andre får adgang via en invitation.</p></section>';
     if (!ui.login) ui.login = { mode: "login" };
@@ -1507,7 +1508,7 @@ var MENU = [
 ];
 // Tydelig testbesked øverst i de dele, der endnu kun er til afprøvning
 function testNote(txt) { return '<div class="testnote" role="note"><p class="tn-h">Test – ikke i brug endnu</p><p>' + esc(txt) + "</p></div>"; }
-var MENU_TEST = { udstyr: 1, akt: 1, sortbog: 1 };
+var MENU_TEST = { udstyr: 1, akt: 1, sortbog: 1, oensker: 1 };
 var menuNotes = null, menuNotesAt = 0;
 async function loadMenuNotes() {
   menuNotesAt = Date.now();
@@ -1544,10 +1545,14 @@ function renderMenu() {
     akt: '<span class="mcal" aria-hidden="true"><span class="mcal-m">' + MDA[now.getMonth()] + '</span><span class="mcal-d">' + now.getDate() + '</span><span class="mcal-w">' + WDA[now.getDay()] + "</span></span>",
     guide: '<span class="mrate" aria-hidden="true"><span class="mstars">★★★★★</span><span class="mpair"><span class="mb mb-v">' + visitSvg(true) + '</span><span class="mb mb-h">' + heartSvg(true) + "</span></span></span>",
     udstyr: '<span class="micon mright">' + ICON_BIKE + "</span>",
-    sortbog: '<span class="micon mright">' + ICON_BOOK + "</span>"
+    sortbog: '<span class="micon mright">' + ICON_BOOK + "</span>",
+    oensker: '<span class="micon mright">' + ICON_WELL + "</span>"
   };
   html += menuNotesHtml();
-  html += '<nav class="menugrid" aria-label="Startmenu">' + MENU.map(function (m) {
+  // Ønskebrønden vises kun for dem, databasen giver adgang (under testen kun administratoren)
+  if (owCan === null && ui.user) loadOwCan();
+  var MM = MENU.slice(); if (owShow()) MM.splice(MM.length - 1, 0, ["oensker", ICON_WELL, "Ønskebrønden", "Find en lejlighed, sælg en uge, eller køb og sælg point"]);
+  html += '<nav class="menugrid" aria-label="Startmenu">' + MM.map(function (m) {
     var inner = (deco[m[0]] ? "" : '<span class="micon">' + m[1] + "</span>") + '<span class="mtext"><span class="mtitle">' + m[2] + (m[0] === "ahbooking" ? ' <span class="mext" aria-hidden="true">↗</span>' : "") + (MENU_TEST[m[0]] ? ' <span class="mtest">Test</span>' : "") + '</span><span class="msub">' + m[3] + "</span></span>" + (deco[m[0]] ? '<span class="mdeco">' + deco[m[0]] + "</span>" : "");
     return m[0] === "ahbooking"
       ? '<a class="mtile m-ah" href="https://ahbooking.dk/" target="_blank" rel="noopener">' + inner + "</a>"
@@ -1914,6 +1919,157 @@ document.addEventListener("click", function (e) {
   }
   render();
 });
+/* ---------- Ønskebrønden (1/12 2026): andelshavere finder en lejlighed, sælger en uge (under 12 uger til) eller køber/sælger point.
+   Beskrivelse: projektdokumentet claude/oenskebroenden.md. Mens den testes, kan kun administratoren se den (databasen afgør det via wish_can). ---------- */
+var owData = null, owLoading = false, owCan = null, owCanLoading = false;
+var OW_KINDS = [["soeger", "Søger lejlighed", "Finde en lejlighed"], ["saelger_uge", "Sælger uge", "Sælge en uge"], ["saelger_point", "Sælger point", "Sælge point"], ["koeber_point", "Køber point", "Købe point"]];
+var ICON_WELL = licon('<path d="M3 9h18"/><path d="M5 9 12 4l7 5"/><path d="M6 9v10h12V9"/><path d="M6 14h12"/><path d="M12 9v3"/>');
+function owShow() { return !!(me && owCan === true); }
+function owIsWeek(k) { return k === "soeger" || k === "saelger_uge"; }
+async function loadOwCan() {
+  if (owCanLoading || !ui.user) return; owCanLoading = true;
+  var r = await sb.rpc("wish_can"); owCanLoading = false; owCan = r.data === true;
+  if ((ui.menu && !ui.page) || ui.page === "oensker") render();
+}
+async function loadOw() {
+  if (owLoading) return; owLoading = true;
+  var r = await sb.from("wishes").select("*").order("year").order("week_from", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false });
+  owLoading = false;
+  owData = { list: r.data || [], err: r.error ? "Ønskerne kunne ikke hentes: " + r.error.message : "" };
+  if (ui.page === "oensker") render();
+}
+// Mandag i en ISO-uge
+function owWeekStart(y, w) { var d = new Date(y, 0, 4); var n = d.getDay() || 7; d.setDate(d.getDate() - n + 1 + 7 * (w - 1)); d.setHours(0, 0, 0, 0); return d; }
+function owWeeksTxt(a, b) { return a == null ? "" : (b && b !== a ? "uge " + a + "–" + b : "uge " + a); }
+function owUntil(x) {
+  var t = new Date(); t.setHours(0, 0, 0, 0);
+  var n = Math.round((owWeekStart(x.year, x.week_from) - t) / 86400000);
+  if (n <= 0) return "denne uge"; var w = Math.ceil(n / 7);
+  return n < 7 ? "om " + n + (n === 1 ? " dag" : " dage") : "om " + w + (w === 1 ? " uge" : " uger");
+}
+// Gamle år og uger, der er gået, vises ikke
+function owVisible(x) {
+  if (x.year < new Date().getFullYear()) return false;
+  if (x.week_from) { var end = owWeekStart(x.year, x.week_to || x.week_from); end.setDate(end.getDate() + 7); if (end <= new Date()) return false; }
+  return true;
+}
+function owLejl(n) { return n + (n === 1 ? " lejlighed" : " lejligheder"); }
+function owTitle(x) {
+  if (x.kind === "soeger") return "Søger " + owLejl(x.apartments || 1) + " · " + owWeeksTxt(x.week_from, x.week_to);
+  if (x.kind === "saelger_uge") return "Sælger " + owWeeksTxt(x.week_from, x.week_to) + " · " + owLejl(x.apartments || 1) + " · " + owUntil(x);
+  return (x.kind === "saelger_point" ? "Sælger " : "Køber ") + x.points + " point · " + x.year;
+}
+function owCard(x, doneList) {
+  var mine = ui.user && x.created_by === ui.user.id, tel = String(x.tlf || "").replace(/[^\d+]/g, "");
+  var h = '<article class="akcard owcard"><h3>' + esc(owTitle(x)) + "</h3>" +
+    '<p class="owwho"><b>' + esc(x.name || "") + "</b>" + (x.andel_label ? " · andel " + esc(x.andel_label) : "") + (mine ? " · <i>dit ønske</i>" : "") + "<br>" +
+    (x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : "") + (x.mail && x.tlf ? " · " : "") + (x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : "") + "</p>";
+  if (x.kind === "saelger_uge" && x.apt) h += '<div class="owsub"><span class="owk">Lejlighed</span>' + esc(x.apt) + "</div>";
+  if (x.swap_from) h += '<div class="owsub"><span class="owk">Kan give i bytte</span>' + (x.swap_apt ? "Lejl. " + esc(x.swap_apt) + " i " : "") + esc(owWeeksTxt(x.swap_from, x.swap_to)) + "</div>";
+  if (x.note) h += '<div class="owsub"><span class="owk">Bemærkning</span>' + esc(x.note) + "</div>";
+  var del = ui.owConfirm === x.id ? '<button class="btn danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
+  if (mine && doneList) h += '<div class="row owbtns"><button class="btn" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
+  else if (mine) h += '<div class="row owbtns"><button class="btn primary" type="button" data-owdone="' + x.id + '">✓ Ordnet</button><button class="btn" type="button" data-owedit="' + x.id + '">Ret</button>' + del + "</div>";
+  else if (me && me.admin) h += '<div class="row owbtns">' + del + "</div>";
+  return h + "</article>";
+}
+function owPageHtml() {
+  if (owCan === null) { loadOwCan(); return '<p class="loading">Henter…</p>'; }
+  if (!owShow()) return '<section class="panel"><h2>Ønskebrønden</h2><p>Ønskebrønden er kun for andelshavere.</p></section>';
+  if (!owData) { loadOw(); return '<p class="loading">Henter ønsker…</p>'; }
+  var h = '<section class="akhead"><h2>Ønskebrønden</h2>' + (!ui.owForm ? '<button class="fab" type="button" data-ownew="1"><span aria-hidden="true">+</span> Nyt ønske</button>' : "") + "</section>";
+  h += testNote("Ønskebrønden er under opbygning og kan kun ses af dig som administrator. Andelshavere kan ikke se den endnu.");
+  h += '<p class="lead owlead">Find en lejlighed i en bestemt uge, sælg en uge, du ikke skal bruge, eller køb og sælg point. I kontakter hinanden direkte på mail eller telefon.</p>';
+  if (owData.err) h += '<p class="error">' + esc(owData.err) + "</p>";
+  if (ui.owErr && !ui.owForm) h += '<p class="error">' + esc(ui.owErr) + "</p>";
+  if (ui.owForm) h += owFormHtml();
+  var open = owData.list.filter(function (x) { return !x.done_at && owVisible(x); });
+  var tab = ui.owTab || "soeger";
+  h += '<div class="sbtabs owtabs">' + OW_KINDS.map(function (k) {
+    var n = open.filter(function (x) { return x.kind === k[0]; }).length;
+    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '">' + k[1] + " (" + n + ")</button>";
+  }).join("") + "</div>";
+  if (!owIsWeek(tab)) h += '<p class="hint owprice">Prisen er 60 kr. pr. point.</p>';
+  if (tab === "saelger_uge") h += '<p class="hint owprice">Uger, der sælges, fordi der er under 12 uger til, og man ikke får point tilbage ved at frigive dem.</p>';
+  var list = open.filter(function (x) { return x.kind === tab; }).sort(function (a, b) { return a.year - b.year || (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0) || (b.created_at < a.created_at ? -1 : 1); });
+  if (!list.length) h += '<p class="hint owempty">Ingen ønsker her lige nu.</p>';
+  var yr = null;
+  list.forEach(function (x) { if (x.year !== yr) { if (yr !== null) h += "</div>"; yr = x.year; h += '<h3 class="owyear">' + yr + '</h3><div class="aklist owlist">'; } h += owCard(x); });
+  if (yr !== null) h += "</div>";
+  var done = owData.list.filter(function (x) { return x.done_at && ui.user && x.created_by === ui.user.id; });
+  if (done.length) {
+    h += '<p class="owdonebar"><button class="linkbtn" type="button" data-owshowdone="1">' + (ui.owShowDone ? "Skjul mine ordnede ønsker" : "Mine ordnede ønsker (" + done.length + ")") + "</button></p>";
+    if (ui.owShowDone) h += '<div class="aklist owlist">' + done.map(function (x) { return owCard(x, true); }).join("") + "</div>";
+  }
+  return h;
+}
+function owFormHtml() {
+  var d = ui.owDraft || {}, k = d.kind || "soeger", y0 = new Date().getFullYear(), yr = +d.year || 0;
+  var v = function (n) { return d[n] == null ? "" : esc(d[n]); };
+  var num = function (n, label, ph, max) { return "<label>" + label + '<input type="number" name="' + n + '" min="1" max="' + (max || 53) + '" inputmode="numeric"' + (ph ? ' placeholder="' + ph + '"' : "") + ' value="' + v(n) + '"></label>'; };
+  var h = '<div class="wizwrap"><div class="rback"></div><form class="helpmodal wiz pop owform" id="ow-form" novalidate><button type="button" class="hclose" data-owclose="1" aria-label="Luk">×</button><h2>' + (d.id ? "Ret ønske" : "Nyt ønske") + "</h2>" +
+    '<p class="owq">Hvad er du ude efter?</p><div class="sbtabs owkinds">' + OW_KINDS.map(function (o) { return '<button type="button" class="chip' + (k === o[0] ? " on" : "") + '" data-owkind="' + o[0] + '">' + o[2] + "</button>"; }).join("") + "</div>" +
+    (k === "saelger_uge" ? '<p class="hint owkhint">Når der er under 12 uger til, og du ikke får point tilbage ved at frigive.</p>' : "") +
+    '<p class="owq">Hvilket år?</p><div class="seg small owyears" role="group" aria-label="Hvilket år?">' + [y0, y0 + 1, y0 + 2].map(function (y) { return '<button type="button" data-owyear="' + y + '" aria-pressed="' + (yr === y) + '">' + y + "</button>"; }).join("") + "</div>";
+  if (owIsWeek(k)) {
+    h += '<p class="owq">Hvilke uger? <span class="hint">– én sammenhængende periode</span></p><div class="akrow">' + num("week_from", "Fra uge", "Fx 29") + num("week_to", "Til og med uge", "Samme") + num("apartments", "Antal lejligheder", "1", 40) + "</div>";
+    if (k === "saelger_uge") h += '<label>Lejlighed (valgfrit)<input name="apt" maxlength="20" placeholder="Fx 203" value="' + v("apt") + '"></label>';
+    if (k === "soeger") h += '<fieldset class="owswap"><legend>Kan du give en uge i bytte? <span class="hint">– frivilligt</span></legend><div class="akrow">' + num("swap_from", "Fra uge") + num("swap_to", "Til og med uge") + '<label>Lejlighed<input name="swap_apt" maxlength="20" placeholder="Fx 203" value="' + v("swap_apt") + '"></label></div></fieldset>';
+  } else {
+    h += '<label class="owpoints">Antal point<input type="number" name="points" min="1" max="100000" inputmode="numeric" value="' + v("points") + '"></label>';
+  }
+  h += '<label>Bemærkning (frivilligt)<textarea name="note" rows="2" maxlength="500">' + v("note") + "</textarea></label>";
+  if (k === "soeger") h += '<p class="hint">Ønsker du også en anden periode, fx uge 40–41? Så laver du et opslag mere.</p>';
+  h += '<p class="hint">Vises sammen med dit ønske: dit navn, din andel, din mail og dit telefonnummer fra andelshaverlisten.</p>';
+  if (ui.owErr) h += '<p class="error">' + esc(ui.owErr) + "</p>";
+  return h + '<div class="row wizfoot"><button class="btn" type="button" data-owclose="1">Annuller</button><button class="btn primary" type="submit"' + (ui.owSaving ? " disabled" : "") + ">" + (ui.owSaving ? "Gemmer…" : "Gem ønsket") + "</button></div></form></div>";
+}
+// Gem det, der er skrevet i formularen, før den tegnes igen (fx når man skifter år eller slags)
+function owGrab() {
+  var f = document.getElementById("ow-form"); if (!f) return; ui.owDraft = ui.owDraft || {};
+  ["week_from", "week_to", "apartments", "apt", "swap_from", "swap_to", "swap_apt", "points", "note"].forEach(function (n) { if (f.elements[n]) ui.owDraft[n] = f.elements[n].value; });
+}
+async function owSave() {
+  owGrab(); var d = ui.owDraft || {}, k = d.kind || "soeger";
+  var p = { id: d.id || "", kind: k, year: d.year || "", week_from: d.week_from || "", week_to: d.week_to || "", apartments: d.apartments || (owIsWeek(k) ? "1" : ""), apt: d.apt || "", swap_from: d.swap_from || "", swap_to: d.swap_to || "", swap_apt: d.swap_apt || "", points: d.points || "", note: d.note || "" };
+  if (!p.year) { var f = document.querySelector('[data-owyear][aria-pressed="true"]'); p.year = f ? f.dataset.owyear : ""; }
+  if (!p.year) { ui.owErr = "Vælg hvilket år."; render(); return; }
+  if (owIsWeek(k) && !p.week_from) { ui.owErr = "Skriv hvilken uge (Fra uge)."; render(); return; }
+  if (!owIsWeek(k) && !p.points) { ui.owErr = "Skriv antal point."; render(); return; }
+  if ((p.swap_to || p.swap_apt) && !p.swap_from) { ui.owErr = "Bytte: skriv hvilken uge du kan give (Fra uge)."; render(); return; }
+  ui.owSaving = true; ui.owErr = ""; render();
+  var r = await sb.rpc("wish_save", { p: p });
+  ui.owSaving = false;
+  if (r.error) { ui.owErr = r.error.message; render(); return; }
+  ui.owForm = false; ui.owDraft = null; ui.owTab = k; owData = null; render();
+}
+async function owAct(fn, args) {
+  ui.owErr = ""; var r = await fn(args);
+  if (r && r.error) { ui.owErr = "Det lykkedes ikke: " + r.error.message; }
+  ui.owConfirm = null; owData = null; render();
+}
+document.addEventListener("click", function (e) {
+  var t = e.target.closest && e.target.closest("[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  if (!t) return;
+  var ds = t.dataset;
+  if (ds.menu) { if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.ownew) { ui.owForm = true; ui.owErr = ""; ui.owDraft = { kind: ui.owTab || "soeger", apartments: "1" }; render(); return; }
+  if (ds.owclose) { ui.owForm = false; ui.owDraft = null; ui.owErr = ""; render(); return; }
+  if (ds.owkind) { owGrab(); ui.owDraft.kind = ds.owkind; ui.owErr = ""; render(); return; }
+  if (ds.owyear) { owGrab(); ui.owDraft.year = ds.owyear; render(); return; }
+  if (ds.owtab) { ui.owTab = ds.owtab; ui.owConfirm = null; render(); return; }
+  if (ds.owshowdone) { ui.owShowDone = !ui.owShowDone; render(); return; }
+  if (ds.owconfirm != null) { ui.owConfirm = ds.owconfirm || null; render(); return; }
+  if (ds.owdone) { owAct(function (id) { return sb.rpc("wish_done", { p_id: id, p_done: true }); }, ds.owdone); return; }
+  if (ds.owundo) { owAct(function (id) { return sb.rpc("wish_done", { p_id: id, p_done: false }); }, ds.owundo); return; }
+  if (ds.owdel) { owAct(function (id) { return sb.from("wishes").delete().eq("id", id); }, ds.owdel); return; }
+  if (ds.owedit) {
+    var x = (owData && owData.list || []).filter(function (w) { return w.id === ds.owedit; })[0]; if (!x) return;
+    ui.owDraft = { id: x.id, kind: x.kind, year: String(x.year), week_from: x.week_from, week_to: x.week_to, apartments: x.apartments, apt: x.apt, swap_from: x.swap_from, swap_to: x.swap_to, swap_apt: x.swap_apt, points: x.points, note: x.note };
+    ui.owForm = true; ui.owErr = ""; render(); return;
+  }
+});
+root.addEventListener("submit", function (e) { if (e.target.id === "ow-form") { e.preventDefault(); if (!ui.owSaving) owSave(); } });
 /* ---------- Den sorte bog: fejl og mangler. Ny sag laves med en guide i 4 trin, så alle oplysninger kommer med ---------- */
 var sbData = null, sbLoading = false;
 var SB_STEPS = ["Hvor er det?", "Hvad er galt?", "Billeder", "Hvor haster det?"];
@@ -4914,7 +5070,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 303;
+var APP_VERSION = 304;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

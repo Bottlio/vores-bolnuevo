@@ -1379,3 +1379,25 @@ button.herowx:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .bkcase{font-size:.88rem;margin:8px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 .bkcase .linkbtn{font-size:.88rem;margin-left:4px}
 .bkit.on .bkwarn{color:#ffe1ad}
+/* Ønskebrønden (v304) */
+.owlead{margin:0 0 12px}
+.owtabs{margin-top:4px}
+.owprice{margin:-4px 0 10px}
+.owyear{font-family:var(--display);font-weight:700;font-size:1.2rem;margin:16px 0 8px}
+.owlist{display:grid;gap:10px}
+.owcard h3{margin:0 0 6px}
+.owwho{margin:0;font-size:.92rem;color:var(--muted);line-height:1.55}
+.owwho b{color:var(--fg)}
+.owwho a{color:var(--sea);overflow-wrap:anywhere}
+.owsub{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:.95rem}
+.owk{display:block;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.owbtns{margin-top:12px;gap:8px;flex-wrap:wrap}
+.owempty{margin:8px 0 16px}
+.owdonebar{margin:16px 0 8px}
+.owform .owq{font-weight:700;margin:14px 0 6px}
+.owform .owq .hint{font-weight:400}
+.owform .sbtabs{margin:0 0 4px}
+.owform .owkhint{margin:4px 0 0}
+.owswap{border:1px solid var(--line);border-radius:10px;padding:6px 12px 10px;margin:12px 0 4px}
+.owswap legend{font-weight:700;padding:0 4px}
+.owpoints{max-width:200px;margin-top:14px}
