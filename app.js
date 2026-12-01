@@ -2051,6 +2051,13 @@ function owMsg(x) {
     : "Jeg så i Ønskebrønden, at du gerne vil købe " + (x.points ? x.points + " point" : "point") + " for " + x.year + ". Jeg har point til salg.";
   return hej + " " + body + " Hilsen " + ((me && me.name) || "") + (me && me.label ? ", andel " + me.label : "") + ".";
 }
+function owAh(x) { var n = String(x && x.andel_label || "").split("-")[1]; return n ? "MAZ-" + n : ""; }
+function owCopyAh(id) {
+  var x = (owData && owData.list || []).filter(function (w) { return w.id === id; })[0]; if (!x) return;
+  var t = owAh(x), done = function () { ui.owAhCopied = id; render(); setTimeout(function () { if (ui.owAhCopied === id) { ui.owAhCopied = null; render(); } }, 2500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fallback); else fallback();
+  function fallback() { var ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); done(); }
+}
 function owCopy(id) {
   var x = (owData && owData.list || []).filter(function (w) { return w.id === id; })[0]; if (!x) return;
   var t = owMsg(x), done = function () { ui.owCopied = id; render(); setTimeout(function () { if (ui.owCopied === id) { ui.owCopied = null; render(); } }, 2500); };
@@ -2089,6 +2096,7 @@ function owRow(x, doneList) {
       : owLejl(x.apartments || 1) + (x.week_from ? " · " + owWeeksTxt(x.week_from, x.week_to) : "") + " · " + x.year + (x.kind === "saelger_uge" && x.week_from ? " (" + owUntil(x) + ")" : "");
     h += '<div class="owdet">' +
       line("Andelshaver", esc(x.name || "–") + (x.andel_label ? ' <span class="owlab">andel ' + esc(x.andel_label) + "</span>" : "")) +
+      (owAh(x) ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv owah">Andelsnr. <strong>' + esc(owAh(x)) + '</strong> <button class="btn small owahcopy" type="button" data-owahcopy="' + x.id + '" aria-label="Kopiér andelsnummer" title="Kopiér andelsnummer">' + (ui.owAhCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></span></div>" : "") +
       line("Mail", x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
       line("Telefon", x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
       line(x.kind === "saelger_uge" ? "Sælger" : isPts ? "Ønske" : "Søger", esc(what)) +
@@ -2239,7 +2247,7 @@ async function owAct(fn, args) {
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
   if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); if (ui.owOpen) owScrollOpen(); return; }
-  var t = e.target.closest && e.target.closest("[data-owsort],[data-owyear-t],[data-owwrite],[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owsort],[data-owyear-t],[data-owwrite],[data-owcopy],[data-owahcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { ui.ahAsk = false; if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
@@ -2247,6 +2255,7 @@ document.addEventListener("click", function (e) {
   if (ds.owyearT) { ui.owYears = ui.owYears || {}; var yb = t.getAttribute("aria-expanded") === "true"; ui.owYears[ds.owyearT] = !yb; ui.owOpen = null; render(); return; }
   if (ds.owwrite != null) { ui.owWrite = ds.owwrite || null; ui.owCopied = null; render(); return; }
   if (ds.owcopy) { owCopy(ds.owcopy); return; }
+  if (ds.owahcopy) { owCopyAh(ds.owahcopy); return; }
   if (ds.owprev) { if (ds.owprev === "1") owPreview(); else { ui.owPrev = null; render(); } return; }
   if (ds.owconfirmed) { owAct(function (id) { return sb.rpc("wish_confirm", { p_id: id }); }, ds.owconfirmed); return; }
   if (ds.owsync) { owSync(false); return; }
@@ -5311,7 +5320,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 324;
+var APP_VERSION = 325;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
