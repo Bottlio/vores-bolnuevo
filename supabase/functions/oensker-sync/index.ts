@@ -41,12 +41,17 @@ Deno.serve(async (req) => {
   const intern = (l: string) => ["900", "901", "999"].includes(l);
   (an.data || []).forEach((a) => { if (!intern(a.lejlighed)) byNr[a.nummer] = { id: a.id, label: a.lejlighed + "-" + a.nummer }; });
   (ann.data || []).forEach((a) => { if (!byNr[a.nummer] && !intern(a.lejlighed)) byNr[a.nummer] = { id: a.andel_id, label: a.lejlighed + "-" + a.nummer }; });
+  const byId: Record<string, string> = {};
+  (an.data || []).forEach((a) => { if (!intern(a.lejlighed)) byId[a.id] = a.lejlighed + "-" + a.nummer; });
   type K = { navn: string; mail: string | null; tlf: string | null };
   const byMail: Record<string, K> = {};
   const byAndel: Record<string, K[]> = {};
+  // Mail → andel(e). Bruges når rækken mangler andelsnr.: står mailen på præcis én andel, er det den (v6, Christian 1/12: "det står ikke på alle")
+  const andelsByMail: Record<string, Set<string>> = {};
   (kon.data || []).forEach((k) => {
     const c = { navn: k.navn, mail: k.mail, tlf: k.tlf };
     if (k.mail) byMail[k.mail.toLowerCase().trim()] = c;
+    if (k.mail && byId[k.andel_id]) { const m = k.mail.toLowerCase().trim(); (andelsByMail[m] = andelsByMail[m] || new Set()).add(k.andel_id); }
     if (k.navn) (byAndel[k.andel_id] = byAndel[k.andel_id] || []).push(c);
   });
   // Hvem på andelen har skrevet rækken? 1) samme mail som i andelshaverlisten, 2) mailen indeholder en del af et navn på andelen
@@ -74,7 +79,11 @@ Deno.serve(async (req) => {
     if (!text) continue;
     const nrc = nr.replace(/\D/g, "");
     if (!nrc && !mail && !tlf) continue;   // række uden andelsnummer og kontakt
-    const andel = nrc ? byNr[nrc.padStart(3, "0")] : undefined;
+    let andel = nrc ? byNr[nrc.padStart(3, "0")] : undefined;
+    if (!andel && !nrc && mail) {
+      const set = andelsByMail[mail.toLowerCase().trim()];
+      if (set && set.size === 1) { const id = [...set][0]; andel = { id, label: byId[id] }; }
+    }
     const rowKey = year + "|" + nrc + "|" + text.toLowerCase().replace(/\s+/g, " ");
     const k = contactFor(mail, andel?.id);
     parseRow(text, year).forEach((o, i) => {
