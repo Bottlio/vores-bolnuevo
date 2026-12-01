@@ -1482,7 +1482,7 @@ function renderGate() {
   root.innerHTML = html;
   slim.innerHTML = ""; slim.classList.remove("show"); panel.hidden = true;
   // Velkomst første gang man går ind i en del
-  if (ui.member && ["akt", "udstyr", "sortbog"].indexOf(ui.page) >= 0) { var wp = ui.page; setTimeout(function () { if (ui.page === wp) maybeWelcomeKind(wp); }, 400); }
+  if (ui.member && ["akt", "udstyr", "sortbog", "oensker"].indexOf(ui.page) >= 0) { var wp = ui.page; setTimeout(function () { if (ui.page === wp) maybeWelcomeKind(wp); }, 400); }
 }
 function pageBack() { return ""; }
 /* ---------- Startmenu: det første man ser efter login (også fra QR-koden på skærmen i receptionen) ---------- */
@@ -4925,6 +4925,12 @@ var WELCOMES = {
     [WI_PLUS, "Meld en fejl", "Tryk <strong>+ Ny sag</strong> nederst til højre og følg de fire trin. Et billede hjælper meget.</p><p>Haster det, så ring eller skriv også til Stig på +45 20 16 12 17."],
     [WI_CHAT, "Følg med", "Du følger automatisk dine egne sager. Under <strong>Kommentarer</strong> kan du se, hvad der sker, og skrive til Drift."],
     [WI_BELL, "Få notifikationer", "Slå notifikationer til under <strong>Vores andel → Notifikationer</strong>, så får du besked på telefonen, når der sker noget i dine sager."]] },
+  // Ønskebrønden (tekst godkendt af Christian 1/12)
+  oensker: { eyebrow: "Velkommen", last: "Forstået", screens: [
+    [ICON_WELL, "Ønskebrønden", "Her skriver andelshaverne, hvis de søger en lejlighed i en bestemt uge, vil sælge en uge eller vil købe eller sælge point.</p><p>Skal du frigive en uge, så kig her først – måske ønsker en anden netop din uge."],
+    [ICON_MENU4, "Find det, du leder efter", "Vælg en fane øverst, fx <strong>Søger lejlighed</strong>, og tryk på et ønske for at se det hele."],
+    [OW_I_MAIL, "Skriv til hinanden", "Tryk <strong>Skriv til …</strong> på et ønske. Så får du en færdig besked, du kan sende som mail eller sms.</p><p>Ugen overføres i AHbooking til det andelsnummer, der står på ønsket, fx MAZ&#8209;043."],
+    [WI_PLUS, "Skriv dit eget ønske", "Tryk <strong>+ Nyt ønske</strong> nederst til højre. Når ønsket er ordnet, så tryk <strong>Ordnet</strong>, så forsvinder det fra listen."]] },
   guide: { eyebrow: "", last: "Kom i gang", screens: null }
 };
 var welcomeBox = null, welcomeStep = 0, welcomeKind = "guide";
@@ -4956,7 +4962,7 @@ function saveWelcomed() {
 }
 // Alle velkomster vises igen: første gang man åbner menuen og går ind i hver del
 function welcomeResetAll() {
-  ["guide", "app", "akt", "udstyr", "sortbog"].forEach(function (k) { try { localStorage.removeItem(welcomeKey(k)); } catch (x) {} });
+  ["guide", "app", "akt", "udstyr", "sortbog", "oensker"].forEach(function (k) { try { localStorage.removeItem(welcomeKey(k)); } catch (x) {} });
   welcomedSaved = false;
   if (ui.user) sb.from("user_state").upsert({ user_id: ui.user.id, welcomed: false }, { onConflict: "user_id" }).then(function () {});
   ui.msg = "Alle velkomster vises igen – første gang du åbner menuen og går ind i hver del.";
@@ -5328,7 +5334,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 329;
+var APP_VERSION = 330;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
