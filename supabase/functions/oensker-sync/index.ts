@@ -35,14 +35,31 @@ Deno.serve(async (req) => {
 
   // Andelsnummer (fx 47) → andel og "105-047"; mail → navn fra andelshaverlisten
   const [an, ann, kon] = await Promise.all([
-    sb.from("andele").select("id,lejlighed,nummer"), sb.from("andel_numre").select("andel_id,lejlighed,nummer"), sb.from("andel_kontakter").select("andel_id,navn,mail")]);
+    sb.from("andele").select("id,lejlighed,nummer"), sb.from("andel_numre").select("andel_id,lejlighed,nummer"), sb.from("andel_kontakter").select("andel_id,navn,mail,sort").order("sort")]);
   const byNr: Record<string, { id: string; label: string }> = {};
   // Interne pladser (900 personale, 901 læseadgang, 999 test) har samme numre som rigtige andele og springes over
   const intern = (l: string) => ["900", "901", "999"].includes(l);
   (an.data || []).forEach((a) => { if (!intern(a.lejlighed)) byNr[a.nummer] = { id: a.id, label: a.lejlighed + "-" + a.nummer }; });
   (ann.data || []).forEach((a) => { if (!byNr[a.nummer] && !intern(a.lejlighed)) byNr[a.nummer] = { id: a.andel_id, label: a.lejlighed + "-" + a.nummer }; });
   const byMail: Record<string, string> = {};
-  (kon.data || []).forEach((k) => { if (k.mail) byMail[k.mail.toLowerCase().trim()] = k.navn; });
+  const byAndel: Record<string, string[]> = {};
+  (kon.data || []).forEach((k) => {
+    if (k.mail) byMail[k.mail.toLowerCase().trim()] = k.navn;
+    if (k.navn) (byAndel[k.andel_id] = byAndel[k.andel_id] || []).push(k.navn);
+  });
+  // Navn: 1) samme mail som i andelshaverlisten, 2) mailen indeholder en del af et navn på andelen (fx "fam.bachn" → Finn Bach Nielsen),
+  // 3) ellers alle andelshaverne på andelen (fx "Anja Schaumburg / René Krause")
+  const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa");
+  const nameFor = (mail: string, andelId?: string): string | null => {
+    if (mail && byMail[mail.toLowerCase()]) return byMail[mail.toLowerCase()];
+    const names = andelId ? byAndel[andelId] || [] : [];
+    if (mail && names.length) {
+      const local = norm(mail.split("@")[0] + " " + (mail.split("@")[1] || "").split(".")[0]);
+      const hit = names.filter((n) => norm(n).split(/[\s-]+/).some((t) => t.length >= 4 && local.includes(t)));
+      if (hit.length === 1) return hit[0];
+    }
+    return names.length ? names.join(" / ") : null;
+  };
 
   const hi = rows.findIndex((x) => /^andelsnr/i.test((x[0] || "").trim()));
   if (hi < 0) return J({ error: "Fandt ikke overskriftsrækken (andelsnr.) i regnearket" }, 422);
@@ -62,7 +79,7 @@ Deno.serve(async (req) => {
       out.push({
         source: "regneark", sheet_key: rowKey + "#" + i, sheet_text: text, sheet_andelsnr: nrc || null, review: !!o.review,
         created_by: null, andel_id: andel ? andel.id : null, andel_label: andel ? andel.label : (nrc ? "nr. " + nrc : null),
-        name: (mail && byMail[mail.toLowerCase()]) || null, mail: mail || null, tlf: tlf || null,
+        name: nameFor(mail, andel?.id), mail: mail || null, tlf: tlf || null,
         kind: o.kind, year: o.year, week_from: o.week_from ?? null, week_to: o.week_to ?? null, apartments: o.apartments ?? null,
         points: o.points ?? null, swap_from: o.swap_from ?? null, swap_to: o.swap_to ?? null, swap_apt: o.swap_apt ?? null, note: o.note ?? null, apt: null,
         updated_at: new Date().toISOString(),
