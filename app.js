@@ -2150,8 +2150,8 @@ function owPageHtml() {
   var list = open.filter(function (x) { return x.kind === tab; }).sort(function (a, b) { return a.year - b.year || (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0) || (b.created_at < a.created_at ? -1 : 1); });
   var srt = ui.owSort || "uge", ptsTab = !owIsWeek(tab);
   // Fanerne på én linje og "Sortér" som i den sorte bog (Christian 1/12)
-  if (shown.length) h += '<div class="sbtabs owtabs"><div class="owchips">' + shown.map(function (k) {
-    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '">' + (k[0] === "soeger" ? '<span class="owlong">' + k[1] + '</span><span class="owshort">Søger</span>' : k[1]) + " (" + cnt[k[0]] + ")</button>";
+  if (shown.length) h += '<div class="sbtabs owtabs"><div class="owchips n' + shown.length + '">' + shown.map(function (k) {
+    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '"><span class="owl1">' + esc(k[1].split(" ")[0]) + '</span> <span class="owl2">' + esc(k[1].split(" ").slice(1).join(" ")) + '<span class="owc2"> (' + cnt[k[0]] + ")</span></span></button>";
   }).join("") + "</div>" + (list.length ? '<label class="sbsort">Sortér<select data-owsortsel="1">' + [["uge", ptsTab ? "Flest point" : "Uge"], ["navn", "Andelshaver"], ["bekr", "Senest bekræftet"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === srt ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" : "") + "</div>";
   if (!owIsWeek(tab)) h += '<p class="hint owprice">Prisen er 60 kr. pr. point.</p>';
   if (tab === "saelger_uge") h += '<p class="hint owprice">Uger, der sælges, fordi der er under 12 uger til, og man ikke får point tilbage ved at frigive dem.</p>';
@@ -5364,7 +5364,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 333;
+var APP_VERSION = 334;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
