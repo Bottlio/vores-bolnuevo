@@ -1496,3 +1496,8 @@ a.btn{text-decoration:none;display:inline-block}
   .owconf{display:none}
   .owr.open>.ow-c{font-size:1.12rem;font-weight:700;color:var(--sea)}
 }
+/* v322: Mine oplysninger */
+.myinfo label{display:block;margin:8px 0}
+.myinfo input{width:100%;max-width:420px}
+.myinfo-mail{display:grid;gap:2px;margin:10px 0}
+.hint.ok{color:var(--sea);font-weight:700}

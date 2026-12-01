@@ -2925,6 +2925,39 @@ async function loadAndel() {
   render();
 }
 /* Boks der foldes ud ved tryk (Vores andel) */
+/* ---------- Mine oplysninger (Christian 1/12): navn, telefon og by på egen linje i andelshaverlisten. Mail kan ikke skiftes her endnu (ingen mails). ---------- */
+var myInfo = null, myInfoLoading = false;
+async function loadMyInfo() {
+  if (myInfoLoading) return; myInfoLoading = true;
+  var r = await sb.rpc("my_contact"); myInfoLoading = false;
+  myInfo = { list: r.data || [], err: r.error ? r.error.message : "" };
+  if (ui.page === "andel") render();
+}
+function myInfoHtml() {
+  if (!myInfo) { loadMyInfo(); return ""; }
+  var l = myInfo.list; if (!l.length) return "";
+  var k = l[0], v = function (x) { return x == null ? "" : esc(x); };
+  var body = '<form id="myinfo-form" class="myinfo">' +
+    '<label>Navn<input name="navn" required maxlength="80" autocomplete="name" value="' + v(k.navn) + '"></label>' +
+    '<label>Telefon<input name="tlf" maxlength="20" inputmode="tel" autocomplete="tel" value="' + v(k.tlf) + '"></label>' +
+    '<label>By<input name="bynavn" maxlength="40" autocomplete="address-level2" value="' + v(k.bynavn) + '"></label>' +
+    '<div class="myinfo-mail"><span class="owdk">Mail</span><span>' + v(k.mail) + '</span><span class="hint">Din mail er også dit login og kan ikke skiftes her endnu. Kontakt administratoren, hvis den skal ændres.</span></div>' +
+    (l.length > 1 ? '<p class="hint">Gælder dine andele ' + esc(listDa(l.map(function (x) { return x.andel_label; }))) + ".</p>" : "") +
+    (ui.myInfoMsg ? '<p class="' + (ui.myInfoErr ? "error" : "hint ok") + '">' + esc(ui.myInfoMsg) + "</p>" : "") +
+    '<div class="row"><button class="btn primary" type="submit"' + (ui.myInfoSaving ? " disabled" : "") + ">" + (ui.myInfoSaving ? "Gemmer…" : "Gem") + "</button></div>" +
+    '<p class="hint">Dine oplysninger bruges i andelshaverlisten og i Ønskebrønden, så andre andelshavere kan kontakte dig.</p></form>';
+  return foldBox("myinfo", "<strong>Mine oplysninger</strong>", esc([k.navn, k.tlf].filter(Boolean).join(" · ")), body);
+}
+async function saveMyInfo(f) {
+  var g = function (n) { return (f.elements[n].value || "").trim(); };
+  ui.myInfoSaving = true; ui.myInfoMsg = ""; ui.myInfoErr = false; render();
+  var r = await sb.rpc("my_contact_save", { p_navn: g("navn"), p_tlf: g("tlf"), p_bynavn: g("bynavn") });
+  ui.myInfoSaving = false;
+  if (r.error) { ui.myInfoMsg = r.error.message; ui.myInfoErr = true; render(); return; }
+  ui.myInfoMsg = "Gemt."; myInfo = null; owData = null; adminData = null; render();
+  setTimeout(function () { if (ui.myInfoMsg === "Gemt.") { ui.myInfoMsg = ""; if (ui.page === "andel") render(); } }, 3000);
+}
+root.addEventListener("submit", function (e) { if (e.target.id === "myinfo-form") { e.preventDefault(); if (!ui.myInfoSaving) saveMyInfo(e.target); } });
 function foldBox(key, titleHtml, hint, bodyHtml, cls) {
   var open = !!(ui.fold && ui.fold[key]);
   return '<section class="panel nbox' + (cls ? " " + cls : "") + '"><button type="button" class="nhead" data-fold="' + esc(key) + '" aria-expanded="' + open + '"><span>' + titleHtml + (hint ? '<span class="hint">' + esc(hint) + "</span>" : "") + '</span><span class="sincego" aria-hidden="true">' + (open ? "⌃" : "›") + "</span></button>" +
@@ -2935,6 +2968,7 @@ function andelPageHtml() {
   var h = '<h2 class="pagetitle">' + (many ? "Vores andele" : "Vores andel") + "</h2>";
   var sw = andelSwitchHtml(); if (sw) h += '<section class="panel">' + sw + "</section>";
   if (!d) { loadAndel(); return h + '<section class="panel"><p>Henter…</p></section>'; }
+  h += myInfoHtml();
   function personRow(m) {
     var you = m.user_id === ui.user.id;
     return "<li><span><strong>" + esc(m.name || m.email) + "</strong> " + roleName(m.role) + (you ? " (dig)" : "") + '<br><span class="hint">' + esc(m.email) + (m.user_id ? "" : " · inviteret, har ikke logget ind endnu") + "</span>" + (!m.user_id && owner ? '<br><button class="linkbtn" type="button" data-reinvite="' + esc(m.email) + '" data-rname="' + esc(m.name || "") + '" data-rrole="' + esc(m.role) + '">Send invitationen igen</button>' : "") + "</span>" +
@@ -5268,7 +5302,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 321;
+var APP_VERSION = 322;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
