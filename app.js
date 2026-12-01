@@ -2147,17 +2147,16 @@ function owPageHtml() {
   var cnt = {}; OW_KINDS.forEach(function (k) { cnt[k[0]] = open.filter(function (x) { return x.kind === k[0]; }).length; });
   var shown = OW_KINDS.filter(function (k) { return cnt[k[0]] > 0; });
   var tab = ui.owTab && cnt[ui.owTab] ? ui.owTab : (shown[0] ? shown[0][0] : "soeger");
-  if (shown.length) h += '<div class="sbtabs owtabs">' + shown.map(function (k) {
-    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '">' + k[1] + " (" + cnt[k[0]] + ")</button>";
-  }).join("") + "</div>";
+  var list = open.filter(function (x) { return x.kind === tab; }).sort(function (a, b) { return a.year - b.year || (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0) || (b.created_at < a.created_at ? -1 : 1); });
+  var srt = ui.owSort || "uge", ptsTab = !owIsWeek(tab);
+  // Fanerne på én linje og "Sortér" som i den sorte bog (Christian 1/12)
+  if (shown.length) h += '<div class="sbtabs owtabs"><div class="owchips">' + shown.map(function (k) {
+    return '<button type="button" class="chip' + (tab === k[0] ? " on" : "") + '" data-owtab="' + k[0] + '">' + (k[0] === "soeger" ? '<span class="owlong">' + k[1] + '</span><span class="owshort">Søger</span>' : k[1]) + " (" + cnt[k[0]] + ")</button>";
+  }).join("") + "</div>" + (list.length ? '<label class="sbsort">Sortér<select data-owsortsel="1">' + [["uge", ptsTab ? "Flest point" : "Uge"], ["navn", "Andelshaver"], ["bekr", "Senest bekræftet"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === srt ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>" : "") + "</div>";
   if (!owIsWeek(tab)) h += '<p class="hint owprice">Prisen er 60 kr. pr. point.</p>';
   if (tab === "saelger_uge") h += '<p class="hint owprice">Uger, der sælges, fordi der er under 12 uger til, og man ikke får point tilbage ved at frigive dem.</p>';
-  var list = open.filter(function (x) { return x.kind === tab; }).sort(function (a, b) { return a.year - b.year || (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0) || (b.created_at < a.created_at ? -1 : 1); });
   if (!list.length) h += '<p class="hint owempty">Der er ingen ønsker lige nu.</p>';
   var years = []; list.forEach(function (x) { if (years.indexOf(x.year) < 0) years.push(x.year); });
-  var srt = ui.owSort || "uge", ptsTab = !owIsWeek(tab);
-  if (list.length) h += '<div class="owsortbar"><span class="hint">Sortér:</span><div class="seg small" role="group" aria-label="Sortér">' +
-    [["uge", ptsTab ? "Point" : "Uge"], ["navn", "Andelshaver"], ["bekr", "Bekræftet"]].map(function (o) { return '<button type="button" data-owsort="' + o[0] + '" aria-pressed="' + (srt === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>";
   // Kun det aktuelle år er foldet ud fra start (eller det første år med ønsker, hvis det aktuelle år ikke har nogen)
   ui.owYears = ui.owYears || {}; var cy = new Date().getFullYear(), firstYr = years.indexOf(cy) >= 0 ? cy : years[0];
   years.forEach(function (yr) {
@@ -2911,6 +2910,7 @@ document.addEventListener("input", function (e) {
 });
 document.addEventListener("change", function (e) {
   if (e.target.dataset && e.target.dataset.sbsort) { ui.sbSort = e.target.value; render(); return; }
+  if (e.target.dataset && e.target.dataset.owsortsel) { ui.owSort = e.target.value; render(); return; }
 });
 document.addEventListener("keydown", function (e) {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("article.sbcard[data-sbopen]")) { e.preventDefault(); sbOpenPop(e.target.dataset.sbopen, "o"); }
@@ -5364,7 +5364,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 332;
+var APP_VERSION = 333;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

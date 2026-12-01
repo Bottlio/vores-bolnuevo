@@ -1512,3 +1512,11 @@ a.btn{text-decoration:none;display:inline-block}
 .owtools .owtoolbtns{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .owtools .owtoolbtns .btn{width:100%;justify-content:center}
 .owtools .owprev{max-height:45vh;overflow:auto}
+
+/* v333: Ønskebrøndens faner på én linje + Sortér som i den sorte bog */
+.owtabs .owchips{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%;padding-bottom:2px}
+.owtabs .owchips::-webkit-scrollbar{display:none}
+.owtabs .chip{white-space:nowrap;flex:none}
+.owtabs .sbsort{margin-top:8px}
+.owtabs .owshort{display:none}
+@media (max-width:480px){.owtabs .chip{padding:6px 9px;font-size:.82rem}.owtabs .owlong{display:none}.owtabs .owshort{display:inline}}
