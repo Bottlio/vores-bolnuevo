@@ -2927,6 +2927,13 @@ async function loadAndel() {
 /* Boks der foldes ud ved tryk (Vores andel) */
 /* ---------- Mine oplysninger (Christian 1/12): knappen "Ret" ud for eget navn under Vores andel åbner en popup. Kun telefon nu; mail senere (ingen mails endnu). ---------- */
 var myInfo = null, myInfoLoading = false;
+var andelTlf = null, andelTlfLoading = false;
+async function loadAndelTlf() {
+  if (andelTlfLoading) return; andelTlfLoading = true;
+  var r = await sb.rpc("andel_tlf"); andelTlfLoading = false;
+  andelTlf = {}; (r.data || []).forEach(function (x) { andelTlf[x.mail] = x.tlf; });
+  if (ui.page === "andel") render();
+}
 async function loadMyInfo() {
   if (myInfoLoading) return; myInfoLoading = true;
   var r = await sb.rpc("my_contact"); myInfoLoading = false;
@@ -2955,7 +2962,7 @@ async function saveMyInfo(f) {
   var r = await sb.rpc("my_contact_save", { p_navn: k.navn, p_tlf: g("tlf"), p_bynavn: k.bynavn || "" });
   ui.myInfoSaving = false;
   if (r.error) { ui.myInfoMsg = r.error.message; ui.myInfoErr = true; render(); return; }
-  ui.myInfoOpen = false; ui.myInfoMsg = ""; myInfo = null; owData = null; adminData = null; render();
+  ui.myInfoOpen = false; ui.myInfoMsg = ""; myInfo = null; andelTlf = null; owData = null; adminData = null; render();
 }
 root.addEventListener("submit", function (e) { if (e.target.id === "myinfo-form") { e.preventDefault(); if (!ui.myInfoSaving) saveMyInfo(e.target); } });
 function foldBox(key, titleHtml, hint, bodyHtml, cls) {
@@ -2968,11 +2975,11 @@ function andelPageHtml() {
   var h = '<h2 class="pagetitle">' + (many ? "Vores andele" : "Vores andel") + "</h2>";
   var sw = andelSwitchHtml(); if (sw) h += '<section class="panel">' + sw + "</section>";
   if (!d) { loadAndel(); return h + '<section class="panel"><p>Henter…</p></section>'; }
-  if (!myInfo) loadMyInfo();
+  if (!myInfo) loadMyInfo(); if (!andelTlf) loadAndelTlf();
   h += myInfoPopHtml();
   function personRow(m) {
     var you = m.user_id === ui.user.id;
-    return "<li><span><strong>" + esc(m.name || m.email) + "</strong> " + roleName(m.role) + (you ? " (dig)" : "") + '<br><span class="hint">' + esc(m.email) + (you && myInfo && myInfo.list[0] && myInfo.list[0].tlf ? " · " + esc(myInfo.list[0].tlf) : "") + (m.user_id ? "" : " · inviteret, har ikke logget ind endnu") + "</span>" + (!m.user_id && owner ? '<br><button class="linkbtn" type="button" data-reinvite="' + esc(m.email) + '" data-rname="' + esc(m.name || "") + '" data-rrole="' + esc(m.role) + '">Send invitationen igen</button>' : "") + "</span>" +
+    return "<li><span><strong>" + esc(m.name || m.email) + "</strong> " + roleName(m.role) + (you ? " (dig)" : "") + '<br><span class="hint">' + esc(m.email) + ((you && myInfo && myInfo.list[0] && myInfo.list[0].tlf) || (andelTlf && andelTlf[String(m.email || "").toLowerCase()]) ? " · " + esc((you && myInfo && myInfo.list[0] && myInfo.list[0].tlf) || andelTlf[String(m.email || "").toLowerCase()]) : "") + (m.user_id ? "" : " · inviteret, har ikke logget ind endnu") + "</span>" + (!m.user_id && owner ? '<br><button class="linkbtn" type="button" data-reinvite="' + esc(m.email) + '" data-rname="' + esc(m.name || "") + '" data-rrole="' + esc(m.role) + '">Send invitationen igen</button>' : "") + "</span>" +
       (you && myInfo && myInfo.list.length ? '<button class="btn small" type="button" data-myinfo="1">Ret</button>' : "") +
       (owner && !you ? '<button class="btn small danger" type="button" data-rmmember="' + esc(m.email) + '">' + (ui.confirmRm === m.email ? "Tryk igen for at fjerne" : "Fjern adgang") + "</button>" : "") + "</li>";
   }
@@ -5304,7 +5311,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 323;
+var APP_VERSION = 324;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
