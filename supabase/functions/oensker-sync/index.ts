@@ -82,8 +82,9 @@ Deno.serve(async (req) => {
       out.push({
         source: "regneark", sheet_key: rowKey + "#" + i, sheet_text: text, sheet_andelsnr: nrc || null, review: !!o.review,
         created_by: null, andel_id: andel ? andel.id : null, andel_label: andel ? andel.label : (nrc ? "nr. " + nrc : null),
-        // Mail og telefon fra regnearket; mangler de, hentes de fra andelshaverlisten
-        name: k?.navn || null, mail: mail || k?.mail || null, tlf: tlf || k?.tlf || null,
+        // Mail og telefon kommer ALTID fra andelshaverlisten (Christian 1/12: "altid – fremover er det jo præcis det vi gør").
+        // Regnearkets mail bruges kun til at finde personen; regnearkets værdier bruges kun, hvis personen ikke findes i listen.
+        name: k?.navn || null, mail: k?.mail || mail || null, tlf: k?.tlf || tlf || null,
         kind: o.kind, year: o.year, week_from: o.week_from ?? null, week_to: o.week_to ?? null, apartments: o.apartments ?? null,
         points: o.points ?? null, swap_from: o.swap_from ?? null, swap_to: o.swap_to ?? null, swap_apt: o.swap_apt ?? null, note: o.note ?? null, apt: null,
         updated_at: new Date().toISOString(),
