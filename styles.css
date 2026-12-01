@@ -1471,3 +1471,13 @@ a.btn{text-decoration:none;display:inline-block}
 .owwrite svg{width:18px;height:18px}
 .owwritebox .owmsg{margin:4px 0 12px}
 .owwritebox .owbtns{margin:0 0 10px}
+/* v318: år kan foldes ud, sortering */
+.owsortbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.owyearbtn{display:flex;align-items:baseline;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;margin:8px 0 8px;cursor:pointer;font:inherit;color:var(--fg);text-align:left}
+.owyearbtn>span:first-child{font-family:var(--display);font-weight:700;font-size:1.2rem}
+.owycount{color:var(--muted);font-size:.9rem}
+.owyarr{margin-left:auto;color:var(--muted)}
+.owyearbtn[aria-expanded="true"]>span:first-child{color:var(--sea)}
+.owhsort{font:inherit;background:none;border:0;padding:0;color:inherit;letter-spacing:inherit;text-transform:inherit;font-weight:700;cursor:pointer}
+.owhsort.on{color:var(--sea)}
+@media (min-width:700px){.owsortbar{display:none}}

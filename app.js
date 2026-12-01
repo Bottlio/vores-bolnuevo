@@ -2109,7 +2109,8 @@ function owRow(x, doneList) {
 }
 function owListHtml(list, kind, doneList) {
   var pts = !owIsWeek(kind);
-  return '<div class="owlist2">' + '<div class="owr owhd' + (pts ? " pts" : "") + '" aria-hidden="true"><span>' + (pts ? "Point" : "Uge") + "</span>" + (pts ? "" : "<span>Antal</span>") + "<span>Andelshaver</span><span>" + (pts ? "Bemærkning" : kind === "saelger_uge" ? "Hvornår / bemærkning" : "Bytte / bemærkning") + "</span><span></span></div>" +
+  var sh = function (k, t) { var on = (ui.owSort || "uge") === k; return '<button type="button" class="owhsort' + (on ? " on" : "") + '" data-owsort="' + k + '">' + t + (on ? " ▾" : "") + "</button>"; };
+  return '<div class="owlist2">' + '<div class="owr owhd' + (pts ? " pts" : "") + '"><span>' + sh("uge", pts ? "Point" : "Uge") + "</span>" + (pts ? "" : "<span>Antal</span>") + "<span>" + sh("navn", "Andelshaver") + "</span><span>" + (pts ? "Bemærkning" : kind === "saelger_uge" ? "Hvornår / bemærkning" : "Bytte / bemærkning") + "</span><span></span></div>" +
     list.map(function (x) { return owRow(x, doneList); }).join("") + "</div>";
 }
 function owPageHtml() {
@@ -2137,7 +2138,20 @@ function owPageHtml() {
   var list = open.filter(function (x) { return x.kind === tab; }).sort(function (a, b) { return a.year - b.year || (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0) || (b.created_at < a.created_at ? -1 : 1); });
   if (!list.length) h += '<p class="hint owempty">Der er ingen ønsker lige nu.</p>';
   var years = []; list.forEach(function (x) { if (years.indexOf(x.year) < 0) years.push(x.year); });
-  years.forEach(function (yr) { h += '<h3 class="owyear">' + yr + "</h3>" + owListHtml(list.filter(function (x) { return x.year === yr; }), tab); });
+  var srt = ui.owSort || "uge", ptsTab = !owIsWeek(tab);
+  if (list.length) h += '<div class="owsortbar"><span class="hint">Sortér:</span><div class="seg small" role="group" aria-label="Sortér">' +
+    [["uge", ptsTab ? "Point" : "Uge"], ["navn", "Andelshaver"]].map(function (o) { return '<button type="button" data-owsort="' + o[0] + '" aria-pressed="' + (srt === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div></div>";
+  // Kun det aktuelle år er foldet ud fra start (eller det første år med ønsker, hvis det aktuelle år ikke har nogen)
+  ui.owYears = ui.owYears || {}; var cy = new Date().getFullYear(), firstYr = years.indexOf(cy) >= 0 ? cy : years[0];
+  years.forEach(function (yr) {
+    var k = tab + ":" + yr, isOpen = ui.owYears[k] != null ? ui.owYears[k] : yr === firstYr;
+    var yl = list.filter(function (x) { return x.year === yr; }).slice().sort(function (a, b) {
+      if (srt === "navn") return String(a.name || a.andel_label || "").localeCompare(String(b.name || b.andel_label || ""), "da") || (a.week_from || 0) - (b.week_from || 0);
+      return ptsTab ? (b.points || 0) - (a.points || 0) : (a.week_from || 0) - (b.week_from || 0) || (a.week_to || 0) - (b.week_to || 0);
+    });
+    h += '<button type="button" class="owyear owyearbtn" data-owyear-t="' + k + '" aria-expanded="' + isOpen + '"><span>' + yr + '</span><span class="owycount">' + yl.length + (yl.length === 1 ? " ønske" : " ønsker") + '</span><span class="owyarr" aria-hidden="true">' + (isOpen ? "⌃" : "›") + "</span></button>";
+    if (isOpen) h += owListHtml(yl, tab);
+  });
   var done = owData.list.filter(function (x) { return x.done_at && ui.user && x.created_by === ui.user.id; });
   if (done.length) {
     h += '<p class="owdonebar"><button class="linkbtn" type="button" data-owshowdone="1">' + (ui.owShowDone ? "Skjul mine ordnede ønsker" : "Mine ordnede ønsker (" + done.length + ")") + "</button></p>";
@@ -2221,10 +2235,12 @@ async function owAct(fn, args) {
 document.addEventListener("click", function (e) {
   var ro = e.target.closest && e.target.closest("[data-owopen]");
   if (ro && !e.target.closest(".owdet")) { ui.owOpen = ui.owOpen === ro.dataset.owopen ? null : ro.dataset.owopen; ui.owConfirm = null; render(); if (ui.owOpen) owScrollOpen(); return; }
-  var t = e.target.closest && e.target.closest("[data-owwrite],[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
+  var t = e.target.closest && e.target.closest("[data-owsort],[data-owyear-t],[data-owwrite],[data-owcopy],[data-owprev],[data-owconfirmed],[data-owsync],[data-owcsv],[data-ownew],[data-owclose],[data-owkind],[data-owyear],[data-owtab],[data-owdone],[data-owundo],[data-owedit],[data-owdel],[data-owconfirm],[data-owshowdone],[data-menu]");
   if (!t) return;
   var ds = t.dataset;
   if (ds.menu) { ui.ahAsk = false; if (ds.menu === "oensker") { owData = null; ui.owForm = false; ui.owErr = ""; } return; }
+  if (ds.owsort) { ui.owSort = ds.owsort; render(); return; }
+  if (ds.owyearT) { ui.owYears = ui.owYears || {}; var yb = t.getAttribute("aria-expanded") === "true"; ui.owYears[ds.owyearT] = !yb; ui.owOpen = null; render(); return; }
   if (ds.owwrite != null) { ui.owWrite = ds.owwrite || null; ui.owCopied = null; render(); return; }
   if (ds.owcopy) { owCopy(ds.owcopy); return; }
   if (ds.owprev) { if (ds.owprev === "1") owPreview(); else { ui.owPrev = null; render(); } return; }
@@ -5248,7 +5264,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 317;
+var APP_VERSION = 318;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
