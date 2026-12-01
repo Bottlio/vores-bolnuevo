@@ -2101,18 +2101,21 @@ function owRow(x, doneList) {
     notes = notes.filter(function (n) { return !/^Kan også bytte/.test(n); });
     var what = isPts ? (x.kind === "saelger_point" ? "Sælger " : "Køber ") + (x.points ? x.points + " point" : "point (antal ikke angivet)") + " · " + x.year
       : owLejl(x.apartments || 1) + (x.week_from ? " · " + owWeeksTxt(x.week_from, x.week_to) : "") + " · " + x.year + (x.kind === "saelger_uge" && x.week_from ? " (" + owUntil(x) + ")" : "");
+    // Rækkefølge (Christian 1/12, "enig"): hvad ønskes → gælder det stadig → kontakt → AHbooking → regnearkets tekst
+    var conf = x.source === "regneark" ? "Ikke bekræftet (fra det gamle regneark)" : x.confirmed_at ? "Bekræftet " + owDate(x.confirmed_at, true) : "";
+    var contact = (!mine && (x.mail || x.tlf) ? '<button class="btn small owwrite" type="button" data-owwrite="' + x.id + '">' + OW_I_MAIL + "<span>Skriv til " + esc(owFirst(x)) + "</span></button>" : "") +
+      (x.mail ? '<span class="owcl"><a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a></span>" : "") +
+      (x.tlf ? '<span class="owcl"><a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a></span>" : "") +
+      (!x.mail && !x.tlf ? '<span class="owlab">Ikke angivet</span>' : "");
     h += '<div class="owdet">' +
-      line("Andelshaver", esc(x.name || "–") + (x.andel_label ? ' <span class="owlab">andel ' + esc(x.andel_label) + "</span>" : "")) +
-      (!owAh(x) && x.ah_alt && x.ah_alt.length > 1 ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv">Andelsnr. <strong>' + x.ah_alt.map(function (l) { return esc("MAZ-" + String(l).split("-")[1]); }).join("</strong> eller <strong>") + '</strong><br><span class="hint">' + esc(owFirst(x)) + " har " + x.ah_alt.length + " andele (" + esc(x.ah_alt.join(", ")) + "). Spørg, hvilken ugen skal overføres til.</span></span></div>" : "") +
-      (owAh(x) ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv owah">Andelsnr. <strong>' + esc(owAh(x)) + '</strong> <button class="btn small owahcopy" type="button" data-owahcopy="' + x.id + '" aria-label="Kopiér andelsnummer" title="Kopiér andelsnummer">' + (ui.owAhCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></span></div>" : "") +
-      line("Mail", x.mail ? '<a href="mailto:' + esc(x.mail) + '">' + esc(x.mail) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
-      line("Telefon", x.tlf ? '<a href="tel:' + esc(tel) + '">' + esc(x.tlf) + "</a>" : '<span class="owlab">Ikke angivet</span>') +
+      (conf ? '<p class="owconfline">' + esc(conf) + "</p>" : "") +
       line(x.kind === "saelger_uge" ? "Sælger" : isPts ? "Ønske" : "Søger", esc(what)) +
       line("Lejlighed", x.kind === "saelger_uge" && x.apt ? esc(x.apt) : "") +
-      line("Kan give i bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
+      line("Bytte", x.swap_from ? esc((x.swap_apt ? "Lejl. " + x.swap_apt + " i " : "") + owWeeksTxt(x.swap_from, x.swap_to)) + (alsoSwap.length ? "<br>" + esc(alsoSwap.join(", ").replace(/^Kan også bytte: /, "eller ")) : "") : "") +
       line("Bemærkning", notes.length ? esc(notes.join(" · ")) : "") +
-      (!mine && (x.mail || x.tlf) ? '<div class="owdl"><span class="owdk">Kontakt</span><span class="owdv"><button class="btn small owwrite" type="button" data-owwrite="' + x.id + '">' + OW_I_MAIL + "<span>Skriv til " + esc(owFirst(x)) + "</span></button></span></div>" : "") +
-      line("Bekræftet", x.source === "regneark" ? '<span class="owlab">Ikke bekræftet (fra det gamle regneark)</span>' : x.confirmed_at ? esc(owDate(x.confirmed_at, true)) : "");
+      '<div class="owdl"><span class="owdk">Kontakt</span><span class="owdv owcontact">' + contact + "</span></div>" +
+      (!owAh(x) && x.ah_alt && x.ah_alt.length > 1 ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv">Andelsnr. <strong>' + x.ah_alt.map(function (l) { return esc("MAZ-" + String(l).split("-")[1]); }).join("</strong> eller <strong>") + '</strong><br><span class="hint">' + esc(owFirst(x)) + " har " + x.ah_alt.length + " andele (" + esc(x.ah_alt.join(", ")) + "). Spørg, hvilken ugen skal overføres til.</span></span></div>" : "") +
+      (owAh(x) ? '<div class="owdl"><span class="owdk">AHbooking</span><span class="owdv owah">Andelsnr. <strong>' + esc(owAh(x)) + '</strong> <button class="btn small owahcopy" type="button" data-owahcopy="' + x.id + '" aria-label="Kopiér andelsnummer" title="Kopiér andelsnummer">' + (ui.owAhCopied === x.id ? OW_I_OK : OW_I_COPY) + "</button></span></div>" : "") + "";
     if (x.source === "regneark") h += '<div class="owsheetbox"><p class="owdk">Fra regnearket' + (x.review ? ' · <span class="owrev">tjek opdelingen</span>' : "") + '</p><p class="owsq">«' + esc(x.sheet_text || "") + '»</p><p class="owlab">Rettes i det gamle regneark, mens det bruges.</p></div>';
     else {      var del = ui.owConfirm === x.id ? '<button class="btn small danger" type="button" data-owdel="' + x.id + '">Ja, slet</button><button class="btn small" type="button" data-owconfirm="">Fortryd</button>' : '<button class="btn small danger" type="button" data-owconfirm="' + x.id + '">Slet</button>';
       if (mine && doneList) h += '<div class="row owbtns"><button class="btn small" type="button" data-owundo="' + x.id + '">Sæt tilbage i listen</button>' + del + "</div>";
@@ -5364,7 +5367,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 334;
+var APP_VERSION = 335;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
