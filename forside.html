@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TEST – forside til bolnuevo-mazarron.dk</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;color:#222;background:#fff}
+.testbar{background:#fff;border-bottom:1px solid #d9d9d9;padding:10px 24px;font-size:13px;color:#6b6b6b;text-align:center}
+.testbar b{color:#0d5c6b}
+header{display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;padding:22px 24px;gap:20px;flex-wrap:wrap}
+.logo{font-family:"DM Sans",Roboto,Arial,sans-serif;font-weight:600;letter-spacing:.05em;font-size:17px;color:#222;text-decoration:none}
+nav{display:flex;gap:22px;flex-wrap:wrap}
+nav a{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#333;text-decoration:none;padding-bottom:3px}
+nav a.on{border-bottom:2px solid #c9a227}
+.hero{max-width:1200px;margin:0 auto;padding:0 24px}
+.hero img{width:100%;height:440px;object-fit:cover;border-radius:4px;display:block;background:#cfd8da}
+.welcome{max-width:1200px;margin:0 auto;padding:36px 24px 10px;display:grid;grid-template-columns:1fr 2fr;gap:36px;align-items:start}
+.welcome h1{font-family:"DM Sans",Roboto,Arial,sans-serif;font-size:30px;font-weight:600;text-align:center;line-height:1.25}
+.welcome h2{font-size:17px;font-weight:600;margin-bottom:8px}
+.welcome p{font-size:15px;line-height:1.6;color:#444}
+.boks{max-width:1200px;margin:22px auto 40px;padding:0 24px}
+.boks iframe{width:100%;border:0;height:230px;display:block}
+.rest{max-width:1200px;margin:0 auto 60px;padding:0 24px;color:#888;font-size:14px;text-align:center}
+@media (max-width:760px){.welcome{grid-template-columns:1fr}.hero img{height:240px}.boks iframe{height:520px}}
+</style>
+</head>
+<body>
+<div class="testbar"><b>Testside.</b> Sådan kunne forsiden af bolnuevo-mazarron.dk se ud med en boks fra Vores Laderita. Menu og billede er lånt fra den rigtige side – kun boksen er ny.</div>
+<header>
+  <a class="logo" href="https://www.bolnuevo-mazarron.dk/">LADERITA DE BOLNUEVO</a>
+  <nav>
+    <a class="on" href="https://www.bolnuevo-mazarron.dk/">Forside</a>
+    <a href="https://www.bolnuevo-mazarron.dk/ejendommen">Ejendommen</a>
+    <a href="https://www.bolnuevo-mazarron.dk/aktiviteter/aktiviteter-i-omradet">Området</a>
+    <a href="https://www.bolnuevo-mazarron.dk/kontakt">Kontakt</a>
+    <a href="https://www.bolnuevo-mazarron.dk/login">Login</a>
+  </nav>
+</header>
+<div class="hero"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d2/WhatsApp_Billede_2023-05-11_kl_084214-d21caf30.webp" alt="Laderita de Bolnuevo set fra luften"></div>
+<section class="welcome">
+  <h1>Velkommen til<br>Laderita de Bolnuevo</h1>
+  <div><h2>En eftertragtet feriedestination med solskinsgaranti.</h2><p>(Her står velkomstteksten fra den rigtige forside – uændret.)</p></div>
+</section>
+
+<!-- ===== Det nye: boksen fra Vores Laderita. På den rigtige side er det kun denne ene linje, der skal indsættes. ===== -->
+<div class="boks">
+  <iframe id="laderita-boks" src="laderita-boks.html" title="Lige nu på Laderita" loading="lazy"></iframe>
+</div>
+<!-- ===== Slut på det nye ===== -->
+
+<div class="rest">(Resten af forsiden – «Med en andel i en ferielejlighed får du», lejlighedsoversigten osv. – som i dag.)</div>
+<script>
+// Boksen fortæller selv, hvor høj den er, så der ikke kommer rullebjælke eller tomt felt
+window.addEventListener("message", function (e) {
+  if (e.data && typeof e.data.laderitaBoks === "number") document.getElementById("laderita-boks").style.height = (e.data.laderitaBoks + 2) + "px";
+});
+</script>
+</body>
+</html>
