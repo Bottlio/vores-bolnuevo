@@ -4,59 +4,495 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>TEST – forside til bolnuevo-mazarron.dk</title>
+<title>TEST – Laderita de Bolnuevo som én samlet side</title>
+<script src="config.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;color:#222;background:#fff}
-.testbar{background:#fff;border-bottom:1px solid #d9d9d9;padding:10px 24px;font-size:13px;color:#6b6b6b;text-align:center}
-.testbar b{color:#0d5c6b}
-header{display:flex;align-items:center;justify-content:space-between;max-width:1200px;margin:0 auto;padding:22px 24px;gap:20px;flex-wrap:wrap}
-.logo{font-family:"DM Sans",Roboto,Arial,sans-serif;font-weight:600;letter-spacing:.05em;font-size:17px;color:#222;text-decoration:none}
-nav{display:flex;gap:22px;flex-wrap:wrap}
-nav a{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#333;text-decoration:none;padding-bottom:3px}
-nav a.on{border-bottom:2px solid #c9a227}
-.hero{max-width:1200px;margin:0 auto;padding:0 24px}
-.hero img{width:100%;height:440px;object-fit:cover;border-radius:4px;display:block;background:#cfd8da}
-.welcome{max-width:1200px;margin:0 auto;padding:36px 24px 10px;display:grid;grid-template-columns:1fr 2fr;gap:36px;align-items:start}
-.welcome h1{font-family:"DM Sans",Roboto,Arial,sans-serif;font-size:30px;font-weight:600;text-align:center;line-height:1.25}
-.welcome h2{font-size:17px;font-weight:600;margin-bottom:8px}
-.welcome p{font-size:15px;line-height:1.6;color:#444}
-.boks{max-width:1200px;margin:22px auto 40px;padding:0 24px}
-.boks iframe{width:100%;border:0;height:230px;display:block}
-.rest{max-width:1200px;margin:0 auto 60px;padding:0 24px;color:#888;font-size:14px;text-align:center}
-@media (max-width:760px){.welcome{grid-template-columns:1fr}.hero img{height:240px}.boks iframe{height:520px}}
+:root{--teal:#0d5c6b;--line:#dcdcd6;--soft:#6b6b6b;--bg:#f6f5f1}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{font-family:Roboto,"Helvetica Neue",Arial,sans-serif;color:#222;background:#fff;font-size:16px;line-height:1.5}
+a{color:var(--teal)}
+h1,h2,h3{font-family:"DM Sans",Roboto,Arial,sans-serif;font-weight:600;line-height:1.25}
+h2{font-size:28px;color:var(--teal);margin-bottom:6px}
+h3{font-size:17px;margin-bottom:4px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+section{padding:54px 0;border-top:1px solid #ecebe6}
+.lead{color:var(--soft);margin-bottom:24px;max-width:760px}
+.small{font-size:13.5px;color:var(--soft)}
+.box{background:#fff;border:1px solid var(--line);border-radius:10px}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--teal);border:1px solid #a9c3c8;border-radius:4px;padding:1px 7px;vertical-align:3px;margin-left:8px;font-family:Roboto,Arial,sans-serif}
+.ex{display:inline-block;font-size:11px;color:#8a6510;border:1px solid #dcc995;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px;font-weight:500}
+.btn{display:inline-block;background:var(--teal);color:#fff;text-decoration:none;border:0;border-radius:6px;padding:10px 16px;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit}
+.btn.ghost{background:#fff;color:var(--teal);border:1px solid var(--teal)}
+/* testlinje */
+.testbar{background:#fff;border-bottom:1px solid var(--line);padding:8px 24px;font-size:13.5px;color:var(--soft);display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.testbar b{color:var(--teal)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 12px;font:inherit;font-size:13.5px;cursor:pointer;color:#333}
+.seg button.on{background:var(--teal);color:#fff}
+/* top */
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid #ecebe6}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;height:62px}
+.logo{font-family:"DM Sans",Roboto,Arial,sans-serif;font-weight:600;letter-spacing:.05em;font-size:16px;color:#222;text-decoration:none;white-space:nowrap}
+nav{display:flex;gap:18px;align-items:center;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#333;text-decoration:none;white-space:nowrap}
+nav a.mem{color:var(--teal);font-weight:600}
+nav .login{border:1px solid var(--teal);color:var(--teal);border-radius:6px;padding:5px 10px}
+/* hero */
+.hero{position:relative;height:520px;background:#cfd8da url("https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d2/WhatsApp_Billede_2023-05-11_kl_084214-d21caf30.webp") center/cover}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.55))}
+.hero .wrap{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:28px;color:#fff}
+.hero h1{font-size:44px;margin-bottom:6px;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+.hero p{font-size:18px;max-width:640px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);margin-top:-1px}
+.strip>div{padding:16px 20px;border-left:1px solid var(--line)}
+.strip>div:first-child{border-left:0}
+.strip b{display:block;font-size:24px;font-family:"DM Sans",Roboto,Arial,sans-serif}
+.strip span{font-size:13.5px;color:var(--soft)}
+/* medlemsoverblik */
+.mine{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.mine a{display:block;padding:16px;text-decoration:none;color:#222}
+.mine a b{display:block;color:var(--teal);margin-bottom:2px}
+.mine a span{font-size:13.5px;color:var(--soft)}
+/* nyt */
+.news{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+.news article{overflow:hidden;display:flex;flex-direction:column}
+.news img{width:100%;height:180px;object-fit:cover;display:block;background:#e7e7e2}
+.news article:first-child img{height:300px}
+.news .tx{padding:14px 16px 16px}
+.news time{font-size:12.5px;color:var(--soft);display:block;margin-bottom:3px}
+.news p{font-size:14.5px;color:#444}
+/* det sker */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.act{padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+.cal{flex:none;width:52px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:4px 0;line-height:1.1}
+.cal small{display:block;font-size:11px;text-transform:uppercase;color:var(--teal);font-weight:600}
+.cal b{font-size:22px;font-family:"DM Sans",Roboto,Arial,sans-serif}
+.act .meta{font-size:13.5px;color:var(--soft)}
+.act .signup{margin-top:6px;font-size:13px}
+.act .signup button{font:inherit;font-size:13px;border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:5px;padding:2px 9px;cursor:pointer;margin-right:6px}
+/* ejendommen */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start}
+.two p{margin-bottom:12px;color:#333}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+.rooms article{overflow:hidden}
+.rooms img{width:100%;height:170px;object-fit:cover;display:block;background:#e7e7e2}
+.rooms .tx{padding:12px 14px 14px}
+.rooms p{font-size:14px;color:#444}
+.green{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.green div{padding:16px}
+.green p{font-size:14px;color:#444}
+/* lejligheder */
+.blocks{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.blk{padding:12px}
+.blk h3{font-size:14px;color:var(--soft);font-weight:500;margin-bottom:8px}
+.apts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.apt{border:1px solid var(--line);border-radius:6px;background:#fff;padding:7px 8px;text-align:left;cursor:pointer;font:inherit}
+.apt b{display:block;font-size:15px}
+.apt span{font-size:11.5px;color:var(--soft)}
+.apt.g span,.apt.d span{color:var(--teal);font-weight:600}
+.apt.sel{border-color:var(--teal)}
+.aptview{display:grid;grid-template-columns:1.4fr 1fr;gap:0;margin-top:16px;overflow:hidden}
+.aptview img{width:100%;height:340px;object-fit:cover;display:block;background:#e7e7e2}
+.aptview .tx{padding:20px 22px}
+/* området */
+.places{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.place{overflow:hidden}
+.place img{width:100%;height:150px;object-fit:cover;display:block;background:#e7e7e2}
+.place .tx{padding:10px 12px 12px}
+.place .st{color:#e39b0b;font-size:14px;letter-spacing:1px}
+.place .meta{font-size:13px;color:var(--soft)}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.cats button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 13px;cursor:pointer}
+.cats button.on{border-color:var(--teal);color:var(--teal);font-weight:600}
+/* bliv andelshaver */
+.benefits{list-style:none;columns:2;column-gap:30px}
+.benefits li{padding:7px 0 7px 26px;position:relative;break-inside:avoid;border-bottom:1px solid #f0efea;font-size:15px}
+.benefits li:before{content:"✓";position:absolute;left:2px;color:var(--teal);font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0}
+.facts>div{padding:16px 18px;border-left:1px solid var(--line)}
+.facts>div:first-child{border-left:0}
+.facts b{display:block;font-size:24px;font-family:"DM Sans",Roboto,Arial,sans-serif;color:#222}
+.facts span{font-size:13.5px;color:var(--soft)}
+.sale{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.sale a{display:block;text-decoration:none;color:#222;overflow:hidden}
+.sale img{width:100%;height:150px;object-fit:cover;display:block}
+.sale .tx{padding:10px 14px 14px}
+/* galleri */
+.gal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.gal img{width:100%;height:150px;object-fit:cover;border-radius:6px;display:block;background:#e7e7e2}
+/* for andelshavere */
+.memgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.memgrid .box{padding:18px}
+.memgrid ul{list-style:none;margin-top:6px}
+.memgrid li{padding:6px 0;border-top:1px solid #f0efea;font-size:14.5px}
+.memgrid li:first-child{border-top:0}
+.memgrid li span{color:var(--soft);font-size:13px}
+.teaser{padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+/* grupper */
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.groups .box{padding:18px}
+.groups p{font-size:14.5px;color:#444}
+/* kontakt */
+footer{background:var(--bg);border-top:1px solid #ecebe6;padding:40px 0;font-size:14.5px;color:#444}
+footer .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+footer h3{color:var(--teal)}
+/* synlighed */
+body:not(.member) .m-only{display:none!important}
+body.member .p-only{display:none!important}
+@media (max-width:900px){
+ .news,.acts,.rooms,.green,.places,.memgrid,.groups,.sale,.two,.aptview,footer .wrap{grid-template-columns:1fr}
+ .mine{grid-template-columns:repeat(2,1fr)}
+ .blocks{grid-template-columns:repeat(2,1fr)}
+ .strip,.facts{grid-template-columns:repeat(2,1fr)}
+ .strip>div:nth-child(3),.facts>div:nth-child(3){border-left:0}
+ .strip>div:nth-child(n+3),.facts>div:nth-child(n+3){border-top:1px solid var(--line)}
+ .gal{grid-template-columns:repeat(3,1fr)}
+ .benefits{columns:1}
+ .hero{height:420px}.hero h1{font-size:32px}.hero p{font-size:16px}
+ .news article:first-child img{height:200px}
+ h2{font-size:24px}
+ header .wrap{height:56px}
+ .logo{font-size:14px}
+}
 </style>
 </head>
 <body>
-<div class="testbar"><b>Testside.</b> Sådan kunne forsiden af bolnuevo-mazarron.dk se ud med en boks fra Vores Laderita. Menu og billede er lånt fra den rigtige side – kun boksen er ny.</div>
+
+<div class="testbar">
+  <span><b>Testside</b> – Laderita de Bolnuevo som én samlet side. Data markeret <span class="ex">eksempel</span> er opdigtet.</span>
+  <span>Se siden som: <span class="seg" role="group" aria-label="Se siden som"><button type="button" data-view="p" class="on">Besøgende</button><button type="button" data-view="m">Andelshaver</button></span></span>
+</div>
+
 <header>
-  <a class="logo" href="https://www.bolnuevo-mazarron.dk/">LADERITA DE BOLNUEVO</a>
-  <nav>
-    <a class="on" href="https://www.bolnuevo-mazarron.dk/">Forside</a>
-    <a href="https://www.bolnuevo-mazarron.dk/ejendommen">Ejendommen</a>
-    <a href="https://www.bolnuevo-mazarron.dk/aktiviteter/aktiviteter-i-omradet">Området</a>
-    <a href="https://www.bolnuevo-mazarron.dk/kontakt">Kontakt</a>
-    <a href="https://www.bolnuevo-mazarron.dk/login">Login</a>
-  </nav>
+  <div class="wrap">
+    <a class="logo" href="#top">LADERITA DE BOLNUEVO</a>
+    <nav aria-label="Hovedmenu">
+      <a class="m-only mem" href="#mit">Mit overblik</a>
+      <a href="#nyt">Nyt</a>
+      <a href="#sker">Det sker</a>
+      <a href="#ejendommen">Ejendommen</a>
+      <a href="#lejligheder">Lejligheder</a>
+      <a href="#omraadet">Området</a>
+      <a class="p-only" href="#andel">Bliv andelshaver</a>
+      <a class="m-only mem" href="#foreningen">Foreningen</a>
+      <a href="#kontakt">Kontakt</a>
+      <a class="p-only login" href="#" data-view="m">Log ind</a>
+      <a class="m-only login" href="#" data-view="p">Log ud</a>
+    </nav>
+  </div>
 </header>
-<div class="hero"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d2/WhatsApp_Billede_2023-05-11_kl_084214-d21caf30.webp" alt="Laderita de Bolnuevo set fra luften"></div>
-<section class="welcome">
-  <h1>Velkommen til<br>Laderita de Bolnuevo</h1>
-  <div><h2>En eftertragtet feriedestination med solskinsgaranti.</h2><p>(Her står velkomstteksten fra den rigtige forside – uændret.)</p></div>
+
+<div class="hero" id="top">
+  <div class="wrap">
+    <h1>Velkommen til Laderita de Bolnuevo</h1>
+    <p>Det hvide hotel øverst i Bolnuevo – 1 km fra kysten, med udsigt over Costa Cálida.</p>
+  </div>
+</div>
+<div class="wrap"><div class="box strip" style="border-top-left-radius:0;border-top-right-radius:0">
+  <div><b id="s-wx">–°</b><span id="s-wxn">Ved hotellet lige nu</span></div>
+  <div><b id="s-akt">–</b><span>fællesaktiviteter de næste 14 dage</span></div>
+  <div><b id="s-guide">–</b><span>steder i andelshavernes guide til området</span></div>
+  <div><b>40</b><span>lejligheder · ejet af ca. 115 andelshavere</span></div>
+</div></div>
+
+<!-- ============ KUN ANDELSHAVERE: overblik ============ -->
+<section id="mit" class="m-only" style="border-top:0">
+  <div class="wrap">
+    <h2>Hej Christian <span class="ex">eksempel</span></h2>
+    <p class="lead">Andel 101-043 · lejlighed 101 · AHbooking MAZ-043. Det, du bruger mest, samlet ét sted.</p>
+    <div class="mine">
+      <a class="box" href="https://bottlio.github.io/vores-bolnuevo/"><b>Book udstyr</b><span>Cykler og golfsæt</span></a>
+      <a class="box" href="https://bottlio.github.io/vores-bolnuevo/"><b>Den sorte bog</b><span>Meld fejl og mangler</span></a>
+      <a class="box" href="https://bottlio.github.io/vores-bolnuevo/"><b>Ønskebrønden</b><span>27 søger en lejlighed <span class="ex">eksempel</span></span></a>
+      <a class="box" href="https://ahbooking.dk/" target="_blank" rel="noopener"><b>AHbooking ↗</b><span>Book uger og point</span></a>
+      <a class="box" href="#foreningen"><b>Dokumenter</b><span>Vedtægter, regnskab, referater</span></a>
+    </div>
+    <p class="small" style="margin-top:10px">På den rigtige side åbner felterne de dele, der allerede findes i Vores Laderita – på samme side, ikke i en ny.</p>
+  </div>
 </section>
 
-<!-- ===== Det nye: boksen fra Vores Laderita. På den rigtige side er det kun denne ene linje, der skal indsættes. ===== -->
-<div class="boks">
-  <iframe id="laderita-boks" src="laderita-boks.html" title="Lige nu på Laderita" loading="lazy"></iframe>
-</div>
-<!-- ===== Slut på det nye ===== -->
+<!-- ============ NYT ============ -->
+<section id="nyt">
+  <div class="wrap">
+    <h2>Nyt fra Laderita</h2>
+    <p class="lead">Hvad der sker med huset, haven og fællesskabet. Bestyrelsen og grupperne skriver selv nyhederne – nogle til alle, nogle kun til andelshavere.</p>
+    <div class="news">
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d2/WhatsApp_Billede_2023-05-11_kl_084214-d21caf30.webp" alt="Solceller på hovedbygningens tag" loading="lazy"><div class="tx"><time>Eksempel på nyhed <span class="ex">eksempel</span></time><h3>Solcellerne på taget leverer strøm til huset</h3><p>Hele hovedbygningens tag er dækket af solceller. De er med til at dække hotellets energibehov – og sammen med de temperaturregulerende ruder mindsker de behovet for aircon.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/88/WhatsApp_Billede_2022-12-23_kl_0914482-88610bd9.jpg" alt="Køkkenhaven" loading="lazy"><div class="tx"><time>Eksempel på nyhed <span class="ex">eksempel</span></time><h3>Køkkenhaven tager form</h3><p>På den sydvestlige del af grunden er der plantet krydderurter og frugttræer.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/7a/Garageflles-7aa7be3e.jpg" alt="Garagen" loading="lazy"><div class="tx"><time>Eksempel på nyhed <span class="ex">eksempel</span></time><h3>Garagen er blevet cykelrum</h3><p>Den gamle bilgarage rummer nu el-cykler, cykler og sportsudstyr.</p></div></article>
+    </div>
+    <div class="box m-only" style="margin-top:14px;padding:16px 18px"><h3>Kun for andelshavere <span class="tag">Andelshavere</span></h3><p class="small" style="margin-top:4px"><b>Poolen lukker for rengøring mandag 8.–10. dec.</b> <span class="ex">eksempel</span> · <b>Referat fra bestyrelsesmødet i november er lagt op</b> <span class="ex">eksempel</span></p></div>
+  </div>
+</section>
 
-<div class="rest">(Resten af forsiden – «Med en andel i en ferielejlighed får du», lejlighedsoversigten osv. – som i dag.)</div>
+<!-- ============ DET SKER ============ -->
+<section id="sker">
+  <div class="wrap">
+    <h2>Det sker på Laderita</h2>
+    <p class="lead">Fællesaktiviteter de næste to uger – lagt ind af andelshaverne selv. <span class="m-only">Tilmeld dig direkte her.</span><span class="p-only">Er du andelshaver, kan du tilmelde dig, når du er logget ind.</span></p>
+    <div class="acts" id="acts"><p class="small">Henter aktiviteter …</p></div>
+  </div>
+</section>
+
+<!-- ============ EJENDOMMEN ============ -->
+<section id="ejendommen">
+  <div class="wrap">
+    <div class="two">
+      <div>
+        <h2>Ejendommen</h2>
+        <p>Øverst i Bolnuevo, kun 1 km fra kysten, ligger det hvide hotel op ad bjergsiden i udkanten af et roligt villakvarter og tæt på beskyttet natur. Beliggenheden giver udsigt over Costa Cálida – og behagelige briser om sommeren.</p>
+        <p>Ejendommen består af hovedbygningen og 6 blokke. I blokkene er der lejligheder i stuen og på 1. sal, alle med stor privat terrasse. Hovedbygningens lejligheder har balkon.</p>
+        <p><a class="btn ghost" href="https://my.matterport.com/show/?m=dvxFFs7HBv3" target="_blank" rel="noopener">Gå en virtuel tur ↗</a></p>
+      </div>
+      <div class="box" style="padding:18px 20px">
+        <h3 style="color:var(--teal)">Grønne tiltag</h3>
+        <div class="green" style="grid-template-columns:1fr;margin-top:6px">
+          <div style="padding:8px 0;border-bottom:1px solid #f0efea"><b>Solceller</b><p>På hele hovedbygningens tag – dækker en del af energibehovet.</p></div>
+          <div style="padding:8px 0;border-bottom:1px solid #f0efea"><b>Temperaturregulerende ruder</b><p>Holder varmen ude om sommeren og mindsker behovet for aircon.</p></div>
+          <div style="padding:8px 0"><b>Høj belægning – over 70 %</b><p>Lejlighederne bruges meget, fordi venner og familie kommer med. Det er en stor miljømæssig besparelse.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="rooms">
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/00/Diningroom-005566cf.jpeg" alt="Spisesal" loading="lazy"><div class="tx"><h3>Spisesal og fællesterrasse</h3><p>Samlingsstedet – til hyggelige eftermiddage og fællesspisning.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d7/Pool-d7285dec.jpeg" alt="Pool-caféen" loading="lazy"><div class="tx"><h3>Poolen og pool-caféen</h3><p>Opvarmet pool og en café til spisning eller en hurtig forfriskning.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/c0/Tv-rum-c0cc4138.jpeg" alt="TV-rummet" loading="lazy"><div class="tx"><h3>TV-rummet</h3><p>Til at læse en bog, spille spil eller se en fodboldkamp.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/7a/Garageflles-7aa7be3e.jpg" alt="Garagen" loading="lazy"><div class="tx"><h3>Cykel- og udstyrsrum</h3><p>El-cykler, cykler og golfsæt, som andelshaverne kan låne.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/88/WhatsApp_Billede_2022-12-23_kl_0914482-88610bd9.jpg" alt="Haven" loading="lazy"><div class="tx"><h3>Haven</h3><p>Køkkenhave med krydderurter og frugttræer.</p></div></article>
+      <article class="box"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d3/Kondirumflles-d335229f.jpg" alt="Kondirum" loading="lazy"><div class="tx"><h3>Kondirum</h3><p>Træning nu – på sigt et opholdsrum med lille køkken.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEJLIGHEDER ============ -->
+<section id="lejligheder">
+  <div class="wrap">
+    <h2>Find din lejlighed</h2>
+    <p class="lead">Tryk på et nummer og se udsigten. Ved hver lejlighed står det, hvis der er en andel til salg, eller hvis den kan bookes pr. døgn.</p>
+    <div class="blocks" id="blocks"></div>
+    <div class="box aptview" id="aptview"></div>
+  </div>
+</section>
+
+<!-- ============ OMRÅDET ============ -->
+<section id="omraadet">
+  <div class="wrap">
+    <h2>Området – andelshavernes egne tips</h2>
+    <p class="lead">Spisesteder, strande og udflugter, som andelshaverne har prøvet og givet stjerner. Opdateres hver gang nogen tilføjer et sted.</p>
+    <div class="cats" id="cats"></div>
+    <div class="places" id="places"><p class="small">Henter steder …</p></div>
+    <p class="small" style="margin-top:12px"><span class="p-only">Som andelshaver kan du selv tilføje steder og give stjerner.</span><span class="m-only">Du kan selv tilføje steder og give stjerner i guiden.</span></p>
+  </div>
+</section>
+
+<!-- ============ BLIV ANDELSHAVER (kun besøgende) ============ -->
+<section id="andel" class="p-only">
+  <div class="wrap">
+    <h2>Bliv andelshaver</h2>
+    <p class="lead">Med en andel får du din egen ferielejlighed i Spanien – uden besværet med at vedligeholde den.</p>
+    <div class="box facts">
+      <div><b>ca. 8 uger</b><span>ferie om året</span></div>
+      <div><b>210 point</b><span>til ugebookinger om året</span></div>
+      <div><b>1.000 kr.</b><span>om måneden til driften (2026)</span></div>
+      <div><b>500 kr.</b><span>om måneden aconto forbrug</span></div>
+    </div>
+    <ul class="benefits">
+      <li>Egen ferielejlighed: soveværelse, stue med køkken, bad og terrasse/balkon</li>
+      <li>Fleksibel booking – lørdag til lørdag, suppleret med døgnbookinger</li>
+      <li>Slip for besværet med at vedligeholde din feriebolig</li>
+      <li>Hold ferie på tværs af Spanien og Italien</li>
+      <li>Inviter venner og familie – book flere lejligheder i samme uge</li>
+      <li>Ingen yderligere omkostninger, når du bruger din andel</li>
+      <li>Ferie i et trygt fællesskab – med plads til at være sig selv</li>
+      <li>Indflydelse på foreningens budgetter og daglige drift</li>
+    </ul>
+    <h3 style="margin-top:30px;color:var(--teal)">Andele til salg lige nu</h3>
+    <p class="small">Gensalg følger vedtægterne: først familie, så andelshavere i samme lejlighed, så øvrige andelshavere, så ventelisten.</p>
+    <div class="sale" id="sale"></div>
+    <p style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn" href="https://andelshotellet.dk/p/kontakt/infomoede" target="_blank" rel="noopener">Find et infomøde ↗</a>
+      <a class="btn ghost" href="https://andelshotellet.dk/p/kontakt/besigtigelsesrejser" target="_blank" rel="noopener">Besigtigelsesrejse ↗</a>
+      <a class="btn ghost" href="http://www.hotel-laderita.dk" target="_blank" rel="noopener">Book et døgnophold ↗</a>
+    </p>
+  </div>
+</section>
+
+<!-- ============ GRUPPERNE ============ -->
+<section id="grupper">
+  <div class="wrap">
+    <h2>Grupperne bag stedet</h2>
+    <p class="lead">Andelshavere, der tager et ansvar. Her kan man se, hvad de arbejder på lige nu.</p>
+    <div class="groups">
+      <div class="box"><h3>Cykelgruppen</h3><p>Koordinerer ønsker og behov for cykler og udstyr – og vedligeholder dem.</p><p class="small m-only" style="margin-top:8px">Arbejder på: udstyrsliste og regler for udlån <span class="ex">eksempel</span></p></div>
+      <div class="box"><h3>Energigruppen</h3><p>Følger solcellerne og hotellets energiforbrug.</p><p class="small m-only" style="margin-top:8px">Arbejder på: måling af solcellernes produktion <span class="ex">eksempel</span></p></div>
+      <div class="box"><h3>Bestyrelsen og drift</h3><p>Står for økonomi, vedligehold og den daglige drift sammen med værterne på stedet.</p><p class="small m-only" style="margin-top:8px">Næste bestyrelsesmøde: januar <span class="ex">eksempel</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FORENINGEN (kun andelshavere) ============ -->
+<section id="foreningen" class="m-only">
+  <div class="wrap">
+    <h2>Foreningen <span class="tag">Kun for andelshavere</span></h2>
+    <p class="lead">Det, der i dag ligger bag login på hjemmesiden – samlet med resten.</p>
+    <div class="memgrid">
+      <div class="box"><h3>Dokumenter</h3><ul><li>Vedtægt og stiftelsesdokument</li><li>Tegningsaftale med bilag</li><li>Projektaftale med bilag</li><li>Årsregnskab og forbrugsregnskab</li><li><span>I alt 49 dokumenter</span></li></ul></div>
+      <div class="box"><h3>Referater</h3><ul><li>Generalforsamlinger</li><li>Bestyrelsesmøder</li><li><span>I alt 87 dokumenter, nyeste øverst</span></li></ul></div>
+      <div class="box"><h3>Praktisk – ABC</h3><ul><li>Før ankomst</li><li>Wifi og kodelås <span>(vises kun efter login)</span></li><li>Garagerum og depot</li><li>Fællesudgifter</li><li>WhatsApp-gruppen</li></ul></div>
+      <div class="box"><h3>Andelshavere</h3><ul><li>Andelshaverliste</li><li>Bestyrelsesmedlemmer</li><li>Nyttige informationer til nye</li></ul></div>
+      <div class="box"><h3>Rejsen</h3><ul><li>Fra Alicante lufthavn til Bolnuevo</li><li>Biludlejning, transfer, tog og samkørsel</li></ul></div>
+      <div class="box"><h3>Booking</h3><ul><li>AHbooking – uger og point</li><li>Døgnbooking af 204, 302 og 404</li><li>Booking af cykler og golfsæt</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GALLERI ============ -->
+<section id="galleri">
+  <div class="wrap">
+    <h2>Billeder</h2>
+    <p class="lead p-only">Fra stedet og området.</p>
+    <p class="lead m-only">Fra stedet og området. Som andelshaver kan du selv lægge billeder op.</p>
+    <div class="gal">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/DJI_0087.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/DJI_0126.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/Andelshotellet_00017.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/DJI_0117.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/Andelshotellet_00015.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/5c/WhatsApp_Billede_PoolUdsigt-5ca6ec21.webp" alt="" loading="lazy">
+    </div>
+  </div>
+</section>
+
+<!-- ============ TEASER (kun besøgende) ============ -->
+<section class="p-only">
+  <div class="wrap"><div class="box teaser">
+    <div><h3 style="color:var(--teal)">Er du andelshaver?</h3><p class="small">Log ind og få booking af udstyr, den sorte bog, Ønskebrønden, dokumenter og referater – på samme side.</p></div>
+    <button class="btn" type="button" data-view="m">Log ind</button>
+  </div></div>
+</section>
+
+<footer id="kontakt">
+  <div class="wrap">
+    <div><h3>Laderita de Bolnuevo</h3><p>Andelshotellet, C. Jabeque 2–3<br>30877 Bolnuevo, Murcia, Spanien</p></div>
+    <div><h3>Kontakt</h3><p>Telefon 61 79 42 76<br>info@andelshotellet.dk</p></div>
+    <div><h3>Følg med</h3><p>Facebook · Instagram · YouTube</p><p class="small" style="margin-top:8px">Testside lavet med Vores Laderita. Billeder fra bolnuevo-mazarron.dk.</p></div>
+  </div>
+</footer>
+
 <script>
-// Boksen fortæller selv, hvor høj den er, så der ikke kommer rullebjælke eller tomt felt
-window.addEventListener("message", function (e) {
-  if (e.data && typeof e.data.laderitaBoks === "number") document.getElementById("laderita-boks").style.height = (e.data.laderitaBoks + 2) + "px";
-});
+(function () {
+  var C = window.BOLNUEVO || {}, TZ = "Europe/Madrid";
+  var H = { "apikey": C.supabaseKey, "Authorization": "Bearer " + C.supabaseKey, "Content-Type": "application/json" };
+  var IMG = "https://www.bolnuevo-mazarron.dk/media/yootheme/cache/";
+  function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+
+  // ---- Besøgende / andelshaver (kun til test) ----
+  function view(v) {
+    document.body.classList.toggle("member", v === "m");
+    document.querySelectorAll(".seg button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === v); });
+    try { localStorage.setItem("forside_view", v); } catch (e) {}
+    renderActs();
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-view]"); if (!t) return;
+    e.preventDefault(); view(t.getAttribute("data-view")); window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // ---- Vejret ----
+  var WX = { 0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️", 45: "🌫️", 48: "🌫️", 51: "🌦️", 53: "🌦️", 55: "🌦️", 61: "🌧️", 63: "🌧️", 65: "🌧️", 80: "🌦️", 81: "🌧️", 82: "🌧️", 95: "⛈️" };
+  Promise.all([
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=37.563&longitude=-1.307&current=temperature_2m,weather_code&timezone=Europe%2FMadrid").then(function (r) { return r.json(); }).catch(function () { return null; }),
+    fetch(C.supabaseUrl + "/functions/v1/netatmo-temp", { method: "POST", headers: H, body: "{}" }).then(function (r) { return r.json(); }).catch(function () { return null; })
+  ]).then(function (x) {
+    var j = x[0], n = x[1]; if (!j || !j.current) return;
+    var own = n && typeof n.t === "number" && n.at && Date.now() - n.at < 36e5;
+    $("s-wx").textContent = (WX[j.current.weather_code] || "🌤️") + " " + Math.round(own ? n.t : j.current.temperature_2m) + "°";
+    $("s-wxn").textContent = own ? "Målt ved hotellet lige nu" : "I Bolnuevo lige nu";
+  });
+
+  // ---- Fællesaktiviteter ----
+  var ACTS = null;
+  var from = new Date(), to = new Date(); to.setDate(to.getDate() + 14);
+  fetch(C.supabaseUrl + "/rest/v1/rpc/screen_activities", { method: "POST", headers: H, body: JSON.stringify({ p_from: from.toISOString(), p_to: to.toISOString() }) })
+    .then(function (r) { return r.json(); }).then(function (rows) { ACTS = Array.isArray(rows) ? rows : []; $("s-akt").textContent = ACTS.length; renderActs(); })
+    .catch(function () { ACTS = []; renderActs(); });
+  function renderActs() {
+    if (ACTS === null) return;
+    var mem = document.body.classList.contains("member");
+    if (!ACTS.length) { $("acts").innerHTML = '<p class="small">Ingen fællesaktiviteter de næste to uger.</p>'; return; }
+    $("acts").innerHTML = ACTS.slice(0, 9).map(function (a) {
+      var d = new Date(a.starts_at);
+      var wd = d.toLocaleDateString("da-DK", { weekday: "short", timeZone: TZ }).replace(".", "");
+      var day = d.toLocaleDateString("da-DK", { day: "numeric", timeZone: TZ }).replace(".", "");
+      var mon = d.toLocaleDateString("da-DK", { month: "short", timeZone: TZ });
+      var kl = d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+      var su = "";
+      if (mem && a.signup) su = '<div class="signup"><button type="button" onclick="this.textContent=\'✓ Tilmeldt (test)\'">Tilmeld</button>' + (a.people ? a.people + " tilmeldt" : "Ingen tilmeldt endnu") + (a.max_people ? " · max " + a.max_people : "") + "</div>";
+      else if (mem) su = '<div class="signup small">Ingen tilmelding – bare mød op</div>';
+      return '<div class="box act"><div class="cal"><small>' + E(wd) + '</small><b>' + E(day) + '</b><small style="color:#6b6b6b;font-weight:400">' + E(mon) + '</small></div><div><h3>' + E(a.title) + '</h3><div class="meta">kl. ' + E(kl) + (a.place ? " · " + E(a.place) : "") + "</div>" + su + "</div></div>";
+    }).join("");
+  }
+
+  // ---- Lejligheder ----
+  var APT = {
+    101: "e5/WhatsApp_Billede_2022-12-17_kl_175711-3-e5920d9d.jpg", 102: "3b/102_WhatsApp_Billede_2022-11-14_kl_114949-3b39421a.jpg", 103: "d7/WhatsApp_Billede_2022-11-22_kl_104030-d7cb1b3e.jpg",
+    104: "1f/WhatsApp_Billede_2022-12-25_kl_143648-1f1817e1.jpg", 105: "95/WhatsApp_Billede_2022-12-25_kl_143647-951396f9.jpg", 106: "f9/IMG-20221128-WA0040-f9b328ed.jpg",
+    201: "e6/201WhatsApp_Billede_2022-11-14_kl_114842-e6e99dbb.jpg", 202: "1e/forside_2-1e71eb32.jpg", 203: "15/WhatsApp_Billede_2022-11-21_kl_120520-15a4f83a.jpg",
+    204: "a0/WhatsApp_Billede_2022-12-25_kl_143805-a0938136.jpg", 205: "54/forside-5496c281.jpg", 206: "da/WhatsApp_Billede_2022-12-26_kl_1545404-da28be7a.jpg",
+    301: "93/copiWhatsApp_Billede_2022-12-26_kl_154713-93dd4864.jpg", 302: "35/WhatsApp_Billede_2022-12-25_kl_143653-350ca540.jpg",
+    401: "40/Lille_udgave-40b8bc9d.jpg", 402: "39/klippet_til-39755193.jpg", 403: "f0/WhatsApp_Billede_2022-12-17_kl_1756151-f0890a23.jpg", 404: "26/WhatsApp_Billede_2022-12-17_kl_175525-2609f304.jpg",
+    405: "0b/WhatsApp_Billede_2022-12-17_kl_1755222-0bca1cbf.jpg", 406: "81/WhatsApp_Billede_2022-12-17_kl_175428-81587c3d.jpg", 407: "da/WhatsApp_Billede_2022-12-17_kl_1754232-dabb3c88.jpg", 408: "df/WhatsApp_Billede_2022-12-17_kl_175412-df310f54.jpg",
+    501: "25/WhatsApp_Billede_2022-12-17_kl_175344-25174a37.jpg", 502: "38/WhatsApp_Billede_2022-12-17_kl_1753012-38c0c51a.jpg", 503: "a7/WhatsApp_Billede_2022-12-17_kl_175253-a7f81e5b.jpg",
+    504: "5e/WhatsApp_Billede_2022-12-17_kl_175204-5e2a6650.jpg", 505: "45/WhatsApp_Billede_2022-12-17_kl_175158-45cdfd5d.jpg", 506: "d2/WhatsApp_Billede_2022-12-17_kl_175119-d2750700.jpg"
+  };
+  // Målt på bolnuevo-mazarron.dk 2/12 2026: gensalg 104, 203, 206 · døgnbooking 204, 302, 404
+  var STAT = { 104: ["g", "Andel til salg"], 203: ["g", "Andel til salg"], 206: ["g", "Andel til salg"], 204: ["d", "Kan bookes pr. døgn"], 302: ["d", "Kan bookes pr. døgn"], 404: ["d", "Kan bookes pr. døgn"] };
+  var BLK = [[101, 102, 103, 104, 105, 106], [201, 202, 203, 204, 205, 206], [301, 302], [401, 402, 403, 404, 405, 406, 407, 408], [501, 502, 503, 504, 505, 506]];
+  $("blocks").innerHTML = BLK.map(function (b) {
+    return '<div class="box blk"><h3>' + b[0] + "–" + b[b.length - 1] + '</h3><div class="apts">' + b.map(function (n) {
+      var s = STAT[n]; return '<button type="button" class="apt ' + (s ? s[0] : "") + '" data-apt="' + n + '"><b>' + n + "</b><span>" + (s ? (s[0] === "g" ? "Til salg" : "Døgn") : "&nbsp;") + "</span></button>";
+    }).join("") + "</div></div>";
+  }).join("");
+  function showApt(n) {
+    document.querySelectorAll(".apt").forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-apt") == n); });
+    var s = STAT[n];
+    $("aptview").innerHTML = '<img src="' + IMG + APT[n] + '" alt="Udsigt fra lejlighed ' + n + '"><div class="tx"><h3 style="color:var(--teal);font-size:22px">Lejlighed ' + n + "</h3>" +
+      '<p class="small" style="margin-bottom:12px">Billedet viser udsigten fra lejligheden.</p>' +
+      (s && s[0] === "g" ? '<p><b>Der er en andel til salg i denne lejlighed.</b></p><p class="small">Gensalg følger vedtægterne. Kontakt Andelshotellet for pris og vilkår.</p><p style="margin-top:12px"><a class="btn" href="#kontakt">Spørg om andelen</a></p>' : "") +
+      (s && s[0] === "d" ? '<p><b>Lejligheden kan bookes pr. døgn</b> – også af andre end andelshavere.</p><p style="margin-top:12px"><a class="btn" href="http://www.hotel-laderita.dk" target="_blank" rel="noopener">Book døgnophold ↗</a></p>' : "") +
+      (!s ? '<p class="small">Ingen andele til salg lige nu.</p>' : "") +
+      '<p class="small m-only" style="margin-top:14px">Som andelshaver: se hvem der ejer andele i lejligheden, og om nogen søger netop den i Ønskebrønden. <span class="ex">eksempel</span></p></div>';
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-apt]"); if (b) showApt(b.getAttribute("data-apt")); });
+  showApt(104);
+  $("sale").innerHTML = [104, 203, 206].map(function (n) {
+    return '<a class="box" href="#lejligheder" data-apt="' + n + '"><img src="' + IMG + APT[n] + '" alt="" loading="lazy"><div class="tx"><h3>Lejlighed ' + n + '</h3><span class="small">Andel til salg – se udsigten</span></div></a>';
+  }).join("");
+
+  // ---- Området (fra guiden – ingen navne eller kommentarer) ----
+  var GCATS = [["top", "Bedst bedømt"], ["spisesteder", "Spisesteder"], ["strande", "Strande"], ["natur", "Natur og udsigt"], ["sevaerdigheder", "Seværdigheder"], ["oplevelser", "Oplevelser"]];
+  var GUIDE = [], gcat = "top";
+  function stars(v) { var n = Math.round(v || 0); return "★★★★★".slice(0, n) + '<span style="opacity:.3">' + "★★★★★".slice(n) + "</span>"; }
+  function renderGuide() {
+    $("cats").innerHTML = GCATS.map(function (c) { return '<button type="button" data-gc="' + c[0] + '" class="' + (c[0] === gcat ? "on" : "") + '">' + c[1] + "</button>"; }).join("");
+    var L = GUIDE.filter(function (g) { return g.img && (gcat === "top" ? ["spisesteder", "strande", "natur", "sevaerdigheder", "oplevelser"].indexOf(g.cat) >= 0 : g.cat === gcat); })
+      .sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (b.n || 0) - (a.n || 0); }).slice(0, 8);
+    $("places").innerHTML = L.length ? L.map(function (g) {
+      return '<article class="box place"><img src="' + E(g.img) + '" alt="" loading="lazy"><div class="tx"><h3>' + E(g.name) + '</h3><div class="st">' + stars(g.score) + ' <span class="meta">' + (g.score ? Number(g.score).toFixed(1).replace(".", ",") : "") + "</span></div>" +
+        '<div class="meta">' + E([g.town, g.drive_min ? g.drive_min + " min. i bil" : ""].filter(Boolean).join(" · ")) + "</div></div></article>";
+    }).join("") : '<p class="small">Ingen steder med billede i denne kategori endnu.</p>';
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-gc]"); if (b) { gcat = b.getAttribute("data-gc"); renderGuide(); } });
+  fetch(C.supabaseUrl + "/functions/v1/screen-guide?all=1", { headers: { "apikey": C.supabaseKey } })
+    .then(function (r) { return r.json(); }).then(function (rows) { GUIDE = Array.isArray(rows) ? rows : []; $("s-guide").textContent = GUIDE.length; renderGuide(); })
+    .catch(function () { $("places").innerHTML = '<p class="small">Guiden kan ikke hentes lige nu.</p>'; });
+
+  var v0 = "p"; try { v0 = localStorage.getItem("forside_view") || "p"; } catch (e) {}
+  view(v0);
+})();
 </script>
 </body>
 </html>
