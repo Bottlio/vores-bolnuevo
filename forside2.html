@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>TEST 2 – Vores Laderita som hotellets side</title>
+<link rel="icon" href="icon4-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=198">
+<script src="config.js"></script>
+<style>
+/* Kun det, appen ikke har i forvejen. Alt andet er appens egne styles.css. */
+#top,#root{max-width:880px}
+.f2bar{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 16px;font-size:.85rem;color:var(--muted);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.f2bar b{color:var(--sea)}
+.f2ex{display:inline-block;font-size:.7rem;color:#8a6510;border:1px solid #dcc995;border-radius:4px;padding:0 5px;margin-left:5px;vertical-align:2px;font-weight:400;letter-spacing:0;text-transform:none}
+.f2seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.f2seg button{font:inherit;font-size:.85rem;border:0;background:var(--surface);color:var(--fg);padding:5px 12px;cursor:pointer}
+.f2seg button.on{background:var(--sea);color:#fff}
+.f2sec{margin-top:26px}
+.f2sec>h2{font-size:1.15rem;margin:0 2px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.f2sec>h2 button{font:inherit;font-size:.85rem;font-weight:400;color:var(--sea);background:none;border:0;cursor:pointer;padding:0}
+.f2card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.f2list{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.f2row{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;border-top:1px solid var(--line)}
+.f2row:first-child{border-top:0}
+.f2cal{flex:none;width:48px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:3px 0;line-height:1.1;background:var(--surface)}
+.f2cal small{display:block;font-size:.66rem;text-transform:uppercase;font-weight:700;color:var(--sea)}
+.f2cal b{font-size:1.25rem;font-family:var(--head,inherit)}
+.f2row h3{margin:0;font-size:1rem}
+.f2meta{font-size:.85rem;color:var(--muted)}
+.f2sign{margin-top:5px;font-size:.82rem;color:var(--muted)}
+.f2sign button{font:inherit;font-size:.82rem;border:1px solid var(--sea);color:var(--sea);background:var(--surface);border-radius:6px;padding:1px 9px;cursor:pointer;margin-right:6px}
+.f2news{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.f2news img{width:100%;height:160px;object-fit:cover;display:block;background:var(--line)}
+.f2news .tx{padding:12px 14px 14px}
+.f2news h3{margin:2px 0 4px;font-size:1rem}
+.f2news p{margin:0;font-size:.9rem;color:var(--muted)}
+.f2grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.f2grid img{width:100%;height:150px;object-fit:cover;display:block;background:var(--line)}
+.f2grid .tx{padding:10px 12px 12px}
+.f2grid h3{margin:0 0 2px;font-size:.98rem}
+.f2grid p{margin:0;font-size:.88rem;color:var(--muted)}
+.f2stars{color:var(--gold);letter-spacing:1px;font-size:.9rem}
+.f2stars i{font-style:normal;color:var(--star-off)}
+.f2chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.f2page{display:none}
+body.f2-in-page .f2home{display:none}
+.f2page.on{display:block}
+.f2back{font:inherit;font-size:.9rem;color:var(--sea);background:none;border:0;cursor:pointer;padding:0;margin:16px 2px 0;display:inline-flex;align-items:center;gap:6px}
+.f2page .pagetitle{margin-top:8px}
+.f2txt p{margin:0 0 12px}
+.f2facts{display:grid;grid-template-columns:repeat(4,1fr)}
+.f2facts>div{padding:14px 16px;border-left:1px solid var(--line)}
+.f2facts>div:first-child{border-left:0}
+.f2facts b{display:block;font-size:1.3rem}
+.f2facts span{font-size:.82rem;color:var(--muted)}
+.f2check{list-style:none;margin:0;padding:0}
+.f2check li{padding:9px 16px 9px 40px;border-top:1px solid var(--line);position:relative;font-size:.95rem}
+.f2check li:first-child{border-top:0}
+.f2check li:before{content:"✓";position:absolute;left:16px;color:var(--sea);font-weight:700}
+.f2apts{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.f2apt{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 4px;cursor:pointer;text-align:center;line-height:1.15}
+.f2apt b{display:block}
+.f2apt span{font-size:.68rem;color:var(--sea);font-weight:700}
+.f2apt.sel{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.f2aptv{display:grid;grid-template-columns:1.3fr 1fr;margin-top:12px}
+.f2aptv img{width:100%;height:100%;min-height:240px;max-height:340px;object-fit:cover;display:block;background:var(--line)}
+.f2aptv .tx{padding:16px 18px}
+.f2gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.f2gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block;background:var(--line)}
+.f2note{font-size:.85rem;color:var(--muted);margin:10px 2px 0}
+.f2only-m,.f2only-p{}
+body:not(.f2m) .f2only-m{display:none!important}
+body.f2m .f2only-p{display:none!important}
+@media (max-width:640px){.f2facts{grid-template-columns:repeat(2,1fr)}.f2facts>div:nth-child(3){border-left:0}.f2facts>div:nth-child(n+3){border-top:1px solid var(--line)}.f2aptv{grid-template-columns:1fr}.f2gal{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="f2bar">
+  <span><b>Testside 2</b> – udgangspunktet er appen Vores Laderita. Alt markeret <span class="f2ex">eksempel</span> er opdigtet.</span>
+  <span>Se siden som: <span class="f2seg"><button type="button" data-view="p" class="on">Besøgende</button><button type="button" data-view="m">Andelshaver</button></span></span>
+</div>
+
+<div id="top" class="wrap">
+  <header>
+    <div><p class="eyebrow">Andelshotellet · Bolnuevo</p><h1><span class="f2only-p">Laderita de Bolnuevo</span><span class="f2only-m">Vores Laderita</span></h1></div>
+    <span class="beta" title="Under udvikling">Beta</span>
+    <div class="hbtns"><button class="iconbtn helpnav f2only-m" type="button" aria-label="Hjælp" title="Hjælp">?</button><button class="btn primary f2only-p" type="button" data-view="m">Log ind</button></div>
+  </header>
+  <section class="hero" style="--hero:url(&quot;https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d2/WhatsApp_Billede_2023-05-11_kl_084214-d21caf30.webp&quot;)">
+    <div class="herotext">
+      <p class="f2only-p">Velkommen til Laderita de Bolnuevo</p><p class="herosub f2only-p">Det hvide hotel øverst i Bolnuevo – 1 km fra kysten</p>
+      <p class="f2only-m">Hej Christian</p><p class="herosub f2only-m">Andel 101-043</p>
+    </div>
+    <span class="herowx" id="wx" hidden><span class="wxrow"><span id="wxi"></span><span class="wxt" id="wxt"></span></span></span>
+  </section>
+</div>
+
+<div id="root">
+
+  <!-- ================= FORSIDEN (menuen) ================= -->
+  <div class="f2home">
+    <section class="mnote f2only-m"><p class="mnote-eb">📌 Fra receptionen</p><h3>Poolen lukker for rengøring mandag 8.–10. dec. <span class="f2ex">eksempel</span></h3></section>
+
+    <nav class="menugrid" aria-label="Startmenu" id="menu"></nav>
+    <p class="hint menunote f2only-m">AHbooking er Andelshotellets eget system og har sit eget login.</p>
+
+    <section class="f2sec">
+      <h2>Det sker de næste dage <button type="button" data-go="akt">Se alle ›</button></h2>
+      <div class="f2list" id="akt-home"><div class="f2row"><span class="f2meta">Henter …</span></div></div>
+    </section>
+
+    <section class="f2sec">
+      <h2>Nyt fra Laderita <button type="button" data-go="nyt">Se alle ›</button></h2>
+      <div class="f2news" id="nyt-home"></div>
+    </section>
+
+    <section class="f2sec">
+      <h2>Andelshavernes favoritter i området <button type="button" data-go="guide">Hele guiden ›</button></h2>
+      <div class="f2grid" id="guide-home"></div>
+    </section>
+
+    <section class="f2sec f2only-p">
+      <div class="panel" style="max-width:none"><h2 style="margin:0">Drømmer du om din egen ferielejlighed i Spanien?</h2><p style="margin:0">Med en andel får du ca. 8 ugers ferie om året – uden besværet med at vedligeholde. Der er andele til salg i lejlighed 104, 203 og 206.</p><div class="row"><button class="btn primary" type="button" data-go="andel">Bliv andelshaver</button><button class="btn" type="button" data-go="lejl">Se lejlighederne</button></div></div>
+    </section>
+  </div>
+
+  <!-- ================= SIDER ================= -->
+  <section class="f2page" id="p-nyt">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Nyt fra Laderita</h2>
+    <p class="hint" style="margin:0 2px 12px">Bestyrelsen og grupperne skriver selv nyhederne – nogle til alle, nogle kun til andelshavere.</p>
+    <div class="f2news" id="nyt-all"></div>
+  </section>
+
+  <section class="f2page" id="p-akt">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Fælles aktiviteter</h2>
+    <p class="hint f2only-p" style="margin:0 2px 12px">Lagt ind af andelshaverne selv. Andelshavere kan tilmelde sig, når de er logget ind.</p>
+    <p class="hint f2only-m" style="margin:0 2px 12px">I den rigtige version er det appens egen side med kalender, tilmelding og «Opret aktivitet».</p>
+    <div class="f2list" id="akt-all"></div>
+  </section>
+
+  <section class="f2page" id="p-guide">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Guide til området</h2>
+    <p class="hint" style="margin:0 2px 12px"><span class="f2only-p">Andelshavernes egne tips med stjerner. Navne og kommentarer vises kun for andelshavere.</span><span class="f2only-m">I den rigtige version er det appens guide med kort, søgning, filtre, kommentarer og «Tilføj sted».</span></p>
+    <div class="f2chips" id="gcats"></div>
+    <div class="f2grid" id="guide-all"></div>
+  </section>
+
+  <section class="f2page" id="p-ejd">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Ejendommen</h2>
+    <div class="panel f2txt" style="max-width:none">
+      <p>Øverst i Bolnuevo, kun 1 km fra kysten, ligger det hvide hotel op ad bjergsiden i udkanten af et roligt villakvarter og tæt på beskyttet natur. Beliggenheden giver udsigt over Costa Cálida – og behagelige briser om sommeren.</p>
+      <p style="margin:0">Ejendommen består af hovedbygningen og 6 blokke. I blokkene er der lejligheder i stuen og på 1. sal, alle med stor privat terrasse. Hovedbygningens lejligheder har balkon.</p>
+      <div class="row"><a class="btn primary" href="https://my.matterport.com/show/?m=dvxFFs7HBv3" target="_blank" rel="noopener">Gå en virtuel tur ↗</a><button class="btn" type="button" data-go="lejl">Se lejlighederne</button></div>
+    </div>
+    <h3 style="margin:22px 2px 8px">Fællesrum</h3>
+    <div class="f2grid">
+      <article class="f2card"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/00/Diningroom-005566cf.jpeg" alt="" loading="lazy"><div class="tx"><h3>Spisesal og fællesterrasse</h3><p>Samlingsstedet – til hyggelige eftermiddage og fællesspisning.</p></div></article>
+      <article class="f2card"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d7/Pool-d7285dec.jpeg" alt="" loading="lazy"><div class="tx"><h3>Poolen og pool-caféen</h3><p>Pool og en café til spisning eller en hurtig forfriskning.</p></div></article>
+      <article class="f2card"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/c0/Tv-rum-c0cc4138.jpeg" alt="" loading="lazy"><div class="tx"><h3>TV-rummet</h3><p>Til at læse en bog, spille spil eller se en fodboldkamp.</p></div></article>
+      <article class="f2card"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/7a/Garageflles-7aa7be3e.jpg" alt="" loading="lazy"><div class="tx"><h3>Cykel- og udstyrsrum</h3><p>El-cykler, cykler og golfsæt, som andelshaverne kan låne.</p></div></article>
+      <article class="f2card"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/88/WhatsApp_Billede_2022-12-23_kl_0914482-88610bd9.jpg" alt="" loading="lazy"><div class="tx"><h3>Haven</h3><p>Køkkenhave med krydderurter og frugttræer.</p></div></article>
+      <article class="f2card"><img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/d3/Kondirumflles-d335229f.jpg" alt="" loading="lazy"><div class="tx"><h3>Kondirum</h3><p>Træning nu – på sigt et opholdsrum med lille køkken.</p></div></article>
+    </div>
+    <h3 style="margin:22px 2px 8px">Grønne tiltag</h3>
+    <div class="f2list">
+      <div class="f2row"><div><h3>Solceller</h3><div class="f2meta">På hele hovedbygningens tag – dækker en del af energibehovet.</div></div></div>
+      <div class="f2row"><div><h3>Temperaturregulerende ruder</h3><div class="f2meta">Holder varmen ude om sommeren og mindsker behovet for aircon.</div></div></div>
+      <div class="f2row"><div><h3>Høj belægning – over 70 %</h3><div class="f2meta">Lejlighederne bruges meget, fordi venner og familie kommer med.</div></div></div>
+    </div>
+    <h3 style="margin:22px 2px 8px">Grupperne bag stedet</h3>
+    <div class="f2list">
+      <div class="f2row"><div><h3>Cykelgruppen</h3><div class="f2meta">Koordinerer ønsker og behov for cykler og udstyr – og vedligeholder dem.</div><div class="f2meta f2only-m" style="margin-top:3px">Arbejder på: udstyrsliste og regler for udlån <span class="f2ex">eksempel</span></div></div></div>
+      <div class="f2row"><div><h3>Energigruppen</h3><div class="f2meta">Følger solcellerne og hotellets energiforbrug.</div></div></div>
+      <div class="f2row"><div><h3>Bestyrelsen og drift</h3><div class="f2meta">Økonomi, vedligehold og den daglige drift sammen med værterne.</div></div></div>
+    </div>
+    <h3 style="margin:22px 2px 8px">Billeder</h3>
+    <div class="f2gal">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/DJI_0087.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/DJI_0126.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/Andelshotellet_00017.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/DJI_0117.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/images/billeder/GT/Forside/Andelshotellet_00015.jpg" alt="" loading="lazy">
+      <img src="https://www.bolnuevo-mazarron.dk/media/yootheme/cache/5c/WhatsApp_Billede_PoolUdsigt-5ca6ec21.webp" alt="" loading="lazy">
+    </div>
+  </section>
+
+  <section class="f2page" id="p-lejl">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Lejlighederne</h2>
+    <p class="hint" style="margin:0 2px 12px">Tryk på et nummer og se udsigten fra lejligheden.</p>
+    <div class="f2apts" id="apts"></div>
+    <div class="f2card f2aptv" id="aptv"></div>
+  </section>
+
+  <section class="f2page" id="p-andel">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Bliv andelshaver</h2>
+    <div class="f2card f2facts">
+      <div><b>ca. 8 uger</b><span>ferie om året</span></div>
+      <div><b>210 point</b><span>til ugebookinger om året</span></div>
+      <div><b>1.000 kr.</b><span>om måneden til driften (2026)</span></div>
+      <div><b>500 kr.</b><span>om måneden aconto forbrug</span></div>
+    </div>
+    <h3 style="margin:20px 2px 8px">Med en andel får du</h3>
+    <ul class="f2check f2list">
+      <li>Egen ferielejlighed: soveværelse, stue med køkken, bad og terrasse/balkon</li>
+      <li>Fleksibel booking – lørdag til lørdag, suppleret med døgnbookinger</li>
+      <li>Slip for besværet med at vedligeholde din feriebolig</li>
+      <li>Hold ferie på tværs af Spanien og Italien</li>
+      <li>Inviter venner og familie – book flere lejligheder i samme uge</li>
+      <li>Ingen yderligere omkostninger, når du bruger din andel</li>
+      <li>Ferie i et trygt fællesskab – med plads til at være sig selv</li>
+      <li>Indflydelse på foreningens budgetter og daglige drift</li>
+    </ul>
+    <h3 style="margin:20px 2px 4px">Andele til salg lige nu</h3>
+    <p class="hint" style="margin:0 2px 10px">Gensalg følger vedtægterne: først familie, så andelshavere i samme lejlighed, så øvrige andelshavere, så ventelisten.</p>
+    <div class="f2grid" id="sale"></div>
+    <div class="row" style="margin-top:16px">
+      <a class="btn primary" href="https://andelshotellet.dk/p/kontakt/infomoede" target="_blank" rel="noopener">Find et infomøde ↗</a>
+      <a class="btn" href="https://andelshotellet.dk/p/kontakt/besigtigelsesrejser" target="_blank" rel="noopener">Besigtigelsesrejse ↗</a>
+      <a class="btn" href="http://www.hotel-laderita.dk" target="_blank" rel="noopener">Book et døgnophold ↗</a>
+    </div>
+  </section>
+
+  <section class="f2page" id="p-forening">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle">Foreningen</h2>
+    <p class="hint" style="margin:0 2px 12px">Det, der i dag ligger bag login på bolnuevo-mazarron.dk. Kun overskrifter her – siden er offentlig.</p>
+    <div class="f2list">
+      <div class="f2row"><div><h3>Dokumenter</h3><div class="f2meta">Vedtægt og stiftelsesdokument, tegningsaftale, projektaftale, årsregnskab og forbrugsregnskab · 49 dokumenter</div></div></div>
+      <div class="f2row"><div><h3>Referater</h3><div class="f2meta">Generalforsamlinger og bestyrelsesmøder, nyeste øverst · 87 dokumenter</div></div></div>
+      <div class="f2row"><div><h3>Praktisk – ABC</h3><div class="f2meta">Før ankomst, wifi og kodelås, garagerum, fællesudgifter, WhatsApp-gruppen</div></div></div>
+      <div class="f2row"><div><h3>Andelshaverliste og bestyrelse</h3><div class="f2meta">Hvem ejer hvad, og hvem sidder i bestyrelsen</div></div></div>
+      <div class="f2row"><div><h3>Rejsen</h3><div class="f2meta">Fra Alicante lufthavn til Bolnuevo: bil, transfer, tog og samkørsel</div></div></div>
+    </div>
+  </section>
+
+  <section class="f2page" id="p-app">
+    <button class="f2back" type="button" data-go="">‹ Forsiden</button>
+    <h2 class="pagetitle" id="app-h"></h2>
+    <div class="panel"><p style="margin:0">I den rigtige version åbner <b id="app-n"></b> her – præcis som i appen i dag. Testsiden har ikke rigtigt login, så den kan ikke vise dine data.</p><div class="row"><a class="btn primary" href="./" target="_blank" rel="noopener">Se den i appen nu ↗</a></div></div>
+  </section>
+
+  <!-- ================= BUNDEN ================= -->
+  <footer class="foot">
+    <p class="footlabel"><span class="f2only-m">Indstillinger og hjælp</span><span class="f2only-p">Kontakt og hjælp</span></p>
+    <div class="ftiles" id="ftiles"></div>
+    <p class="footuser f2only-p">Andelshotellet · C. Jabeque 2–3 · 30877 Bolnuevo · telefon 61 79 42 76 · info@andelshotellet.dk</p>
+    <p class="footuser f2only-m">Logget ind som Christian <span class="f2ex">eksempel</span> · <button class="linkbtn" type="button" data-view="p">Log ud</button></p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var C = window.BOLNUEVO || {}, TZ = "Europe/Madrid";
+  var H = { "apikey": C.supabaseKey, "Authorization": "Bearer " + C.supabaseKey, "Content-Type": "application/json" };
+  var IMG = "https://www.bolnuevo-mazarron.dk/media/yootheme/cache/";
+  function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function licon(p) { return '<svg class="licon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + "</svg>"; }
+  // Appens egne ikoner
+  var I = {
+    compass: licon('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'),
+    bike: licon('<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6H7M15 9l-3 7"/>'),
+    cal: licon('<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3M13 14h3M8 17h3"/>'),
+    book: licon('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>'),
+    well: licon('<path d="M3 9h18"/><path d="M5 9 12 4l7 5"/><path d="M6 9v10h12V9"/><path d="M6 14h12"/><path d="M12 9v3"/>'),
+    house: licon('<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>'),
+    door: licon('<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18"/><circle cx="15" cy="12" r=".8" fill="currentColor"/>'),
+    key: licon('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>'),
+    news: licon('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 9h10M7 12.5h10M7 16h6"/>'),
+    folder: licon('<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
+    gear: licon('<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
+    help: licon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
+    shield: licon('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>'),
+    phone: licon('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')
+  };
+  var MDA = ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."], WDA = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
+  var now = new Date();
+  var CALDECO = '<span class="mcal" aria-hidden="true"><span class="mcal-m">' + MDA[now.getMonth()] + '</span><span class="mcal-d">' + now.getDate() + '</span><span class="mcal-w">' + WDA[now.getDay()] + "</span></span>";
+  function deco(icon) { return '<span class="micon mright">' + icon + "</span>"; }
+  // [nøgle, side, ikon/dekoration, titel, undertekst, test-mærke]
+  var MENU_P = [
+    ["guide", "guide", '<span class="mrate" aria-hidden="true"><span class="mstars">★★★★★</span></span>', "Guide til området", "Spisesteder, strande og udflugter – andelshavernes egne tips"],
+    ["akt", "akt", CALDECO, "Det sker på Laderita", "Fællesspisning, markeder, ture og andet, der sker"],
+    ["ejd", "ejd", deco(I.house), "Ejendommen", "Fællesrum, pool, have, grønne tiltag og virtuel tur"],
+    ["lejl", "lejl", deco(I.door), "Lejlighederne", "Se udsigten fra hver lejlighed"],
+    ["andel", "andel", deco(I.key), "Bliv andelshaver", "Ca. 8 ugers ferie om året – 3 andele til salg nu"],
+    ["nyt", "nyt", deco(I.news), "Nyt fra Laderita", "Hvad der sker med huset, haven og fællesskabet"]
+  ];
+  var MENU_M = [
+    ["guide", "guide", '<span class="mrate" aria-hidden="true"><span class="mstars">★★★★★</span></span>', "Guide til området", "Spisesteder, strande, udflugter og andelshavernes tips"],
+    ["udstyr", "app", deco(I.bike), "Booking af udstyr", "Cykler, golfsæt og andet, der kan lånes", 1],
+    ["akt", "akt", CALDECO, "Fælles aktiviteter", "Se hvad der sker, tilmeld dig eller opret en aktivitet", 1],
+    ["sortbog", "app", deco(I.book), "Den sorte bog", "Er noget gået i stykker, eller mangler der noget?", 1],
+    ["oensker", "app", deco(I.well), "Ønskebrønden", "Find en lejlighed, sælg en uge, eller køb og sælg point", 1],
+    ["ahbooking", "ah", '<img class="mlogo" src="logo-ah.png" alt="">', "AHbooking", "Book uger i lejlighederne, point og år-rul"],
+    ["nyt", "nyt", deco(I.news), "Nyt fra Laderita", "Nyheder til alle og kun til andelshavere"],
+    ["forening", "forening", deco(I.folder), "Foreningen", "Dokumenter, referater, ABC og andelshaverliste"],
+    ["ejd", "ejd", deco(I.house), "Ejendommen", "Fællesrum, grønne tiltag, grupperne og billeder"],
+    ["lejl", "lejl", deco(I.door), "Lejlighederne", "Udsigten fra hver lejlighed"]
+  ];
+  var NAMES = { udstyr: "Booking af udstyr", sortbog: "Den sorte bog", oensker: "Ønskebrønden" };
+  function member() { return document.body.classList.contains("f2m"); }
+  function renderMenu() {
+    var M = member() ? MENU_M : MENU_P;
+    $("menu").innerHTML = M.map(function (m) {
+      var inner = '<span class="mtext"><span class="mtitle">' + m[3] + (m[0] === "ahbooking" ? ' <span class="mext" aria-hidden="true">↗</span>' : "") + (m[5] ? ' <span class="mtest">Test</span>' : "") + '</span><span class="msub">' + m[4] + '</span></span><span class="mdeco">' + m[2] + "</span>";
+      if (m[1] === "ah") return '<a class="mtile m-ah" href="https://ahbooking.dk/" target="_blank" rel="noopener">' + inner + "</a>";
+      return '<button class="mtile m-' + m[0] + '" type="button" data-go="' + m[1] + '" data-app="' + m[0] + '">' + inner + "</button>";
+    }).join("");
+    var tile = function (go, icon, text, sub, cls) { return '<button class="ftile' + (cls ? " " + cls : "") + '" type="button" ' + go + ">" + icon + '<span class="ftext">' + text + "</span>" + (sub ? '<span class="fsub">' + sub + "</span>" : "") + "</button>"; };
+    $("ftiles").innerHTML = member()
+      ? tile('data-go="app" data-app="andel"', I.gear, "Vores andel", "101-043", "fmain") + tile("", I.help, "Hjælp") + tile("", I.shield, "Regler og privatliv")
+      : tile('onclick="location.href=\'tel:+4561794276\'"', I.phone, "Kontakt", "61 79 42 76", "fmain") + tile("", I.help, "Hjælp") + tile("", I.shield, "Regler og privatliv");
+  }
+
+  // ---- Sider (som i appen: ét sted, man skifter side) ----
+  function go(page, app) {
+    document.querySelectorAll(".f2page").forEach(function (p) { p.classList.remove("on"); });
+    document.body.classList.toggle("f2-in-page", !!page);
+    if (page) {
+      if (page === "app") { var n = NAMES[app] || (app === "andel" ? "Vores andel" : app); $("app-h").textContent = n; $("app-n").textContent = n; }
+      var el = $("p-" + page); if (el) el.classList.add("on");
+    }
+    window.scrollTo({ top: 0 });
+  }
+  document.addEventListener("click", function (e) {
+    var v = e.target.closest("[data-view]");
+    if (v) { e.preventDefault(); setView(v.getAttribute("data-view")); return; }
+    var g = e.target.closest("[data-go]");
+    if (g) { e.preventDefault(); go(g.getAttribute("data-go"), g.getAttribute("data-app")); return; }
+    var a = e.target.closest("[data-apt]");
+    if (a) { e.preventDefault(); if (!document.body.classList.contains("f2-in-page") || !$("p-lejl").classList.contains("on")) go("lejl"); showApt(a.getAttribute("data-apt")); return; }
+    var c = e.target.closest("[data-gc]");
+    if (c) { gcat = c.getAttribute("data-gc"); renderGuide(); }
+  });
+  function setView(v) {
+    document.body.classList.toggle("f2m", v === "m");
+    document.querySelectorAll(".f2seg button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === v); });
+    try { localStorage.setItem("forside2_view", v); } catch (e) {}
+    renderMenu(); renderActs(); renderNews(); go("");
+  }
+
+  // ---- Vejret ----
+  var WX = { 0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️", 45: "🌫️", 48: "🌫️", 51: "🌦️", 53: "🌦️", 55: "🌦️", 61: "🌧️", 63: "🌧️", 65: "🌧️", 80: "🌦️", 81: "🌧️", 82: "🌧️", 95: "⛈️" };
+  Promise.all([
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=37.563&longitude=-1.307&current=temperature_2m,weather_code&timezone=Europe%2FMadrid").then(function (r) { return r.json(); }).catch(function () { return null; }),
+    fetch(C.supabaseUrl + "/functions/v1/netatmo-temp", { method: "POST", headers: H, body: "{}" }).then(function (r) { return r.json(); }).catch(function () { return null; })
+  ]).then(function (x) {
+    var j = x[0], n = x[1]; if (!j || !j.current) return;
+    var own = n && typeof n.t === "number" && n.at && Date.now() - n.at < 36e5;
+    $("wxi").textContent = WX[j.current.weather_code] || "🌤️"; $("wxt").textContent = Math.round(own ? n.t : j.current.temperature_2m) + "°";
+    $("wx").title = own ? "Målt på hotellet" : "Vejret i Bolnuevo lige nu"; $("wx").hidden = false;
+  });
+
+  // ---- Fællesaktiviteter (rigtige, uden navne) ----
+  var ACTS = null, from = new Date(), to = new Date(); to.setDate(to.getDate() + 21);
+  fetch(C.supabaseUrl + "/rest/v1/rpc/screen_activities", { method: "POST", headers: H, body: JSON.stringify({ p_from: from.toISOString(), p_to: to.toISOString() }) })
+    .then(function (r) { return r.json(); }).then(function (rows) { ACTS = Array.isArray(rows) ? rows : []; renderActs(); }).catch(function () { ACTS = []; renderActs(); });
+  function actRow(a) {
+    var d = new Date(a.starts_at), f = function (o) { o.timeZone = TZ; return d.toLocaleDateString("da-DK", o).replace(".", ""); };
+    var kl = d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+    var su = "";
+    if (member()) su = a.signup ? '<div class="f2sign"><button type="button" onclick="this.textContent=\'✓ Tilmeldt (test)\'">Tilmeld</button>' + (a.people ? a.people + " tilmeldt" : "Ingen tilmeldt endnu") + (a.max_people ? " · max " + a.max_people : "") + "</div>" : '<div class="f2sign">Ingen tilmelding – bare mød op</div>';
+    return '<div class="f2row"><span class="f2cal"><small>' + E(f({ weekday: "short" })) + "</small><b>" + E(f({ day: "numeric" })) + '</b><small style="color:var(--muted);font-weight:400">' + E(f({ month: "short" })) + '</small></span><div><h3>' + E(a.title) + '</h3><div class="f2meta">kl. ' + E(kl) + (a.place ? " · " + E(a.place) : "") + "</div>" + su + "</div></div>";
+  }
+  function renderActs() {
+    if (ACTS === null) return;
+    var empty = '<div class="f2row"><span class="f2meta">Ingen fællesaktiviteter de næste uger.</span></div>';
+    $("akt-home").innerHTML = ACTS.length ? ACTS.slice(0, 3).map(actRow).join("") : empty;
+    $("akt-all").innerHTML = ACTS.length ? ACTS.map(actRow).join("") : empty;
+  }
+
+  // ---- Nyt (eksempler bygget på fakta fra den nuværende hjemmeside) ----
+  var NEWS = [
+    ["d2/WhatsApp_Billede_2023-05-11_kl_084214-d21caf30.webp", "Solcellerne på taget leverer strøm til huset", "Hele hovedbygningens tag er dækket af solceller – og de temperaturregulerende ruder mindsker behovet for aircon.", 0],
+    ["88/WhatsApp_Billede_2022-12-23_kl_0914482-88610bd9.jpg", "Køkkenhaven tager form", "På den sydvestlige del af grunden er der plantet krydderurter og frugttræer.", 0],
+    ["7a/Garageflles-7aa7be3e.jpg", "Garagen er blevet cykelrum", "Den gamle bilgarage rummer nu el-cykler, cykler og sportsudstyr.", 0],
+    ["00/Diningroom-005566cf.jpeg", "Referat fra bestyrelsesmødet i november er lagt op", "Kan læses under Foreningen → Referater.", 1]
+  ];
+  function newsCard(n) { return '<article class="f2card"><img src="' + IMG + n[0] + '" alt="" loading="lazy"><div class="tx"><span class="f2meta">' + (n[3] ? "Kun for andelshavere" : "Til alle") + ' <span class="f2ex">eksempel</span></span><h3>' + E(n[1]) + "</h3><p>" + E(n[2]) + "</p></div></article>"; }
+  function renderNews() {
+    var L = NEWS.filter(function (n) { return !n[3] || member(); });
+    $("nyt-home").innerHTML = L.slice(0, 3).map(newsCard).join("");
+    $("nyt-all").innerHTML = L.map(newsCard).join("");
+  }
+
+  // ---- Guiden (rigtige steder, uden navne og kommentarer) ----
+  var GCATS = [["top", "Bedst bedømt"], ["spisesteder", "Spisesteder"], ["strande", "Strande"], ["natur", "Natur og udsigt"], ["sevaerdigheder", "Seværdigheder"], ["oplevelser", "Oplevelser"]], GUIDE = [], gcat = "top";
+  function stars(v) { var n = Math.round(v || 0); return '<span class="f2stars">' + "★★★★★".slice(0, n) + "<i>" + "★★★★★".slice(n) + "</i></span>"; }
+  function placeCard(g) { return '<article class="f2card"><img src="' + E(g.img) + '" alt="" loading="lazy"><div class="tx"><h3>' + E(g.name) + "</h3>" + stars(g.score) + ' <span class="f2meta">' + (g.score ? Number(g.score).toFixed(1).replace(".", ",") : "") + '</span><p>' + E([g.town, g.drive_min ? g.drive_min + " min. i bil" : ""].filter(Boolean).join(" · ")) + "</p></div></article>"; }
+  function pick(cat, k) { return GUIDE.filter(function (g) { return g.img && (cat === "top" ? ["spisesteder", "strande", "natur", "sevaerdigheder", "oplevelser"].indexOf(g.cat) >= 0 : g.cat === cat); }).sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (b.n || 0) - (a.n || 0); }).slice(0, k); }
+  function renderGuide() {
+    $("gcats").innerHTML = GCATS.map(function (c) { return '<button type="button" class="chip' + (c[0] === gcat ? " on" : "") + '" data-gc="' + c[0] + '"' + (c[0] === gcat ? ' aria-pressed="true"' : "") + ">" + c[1] + "</button>"; }).join("");
+    var L = pick(gcat, 12);
+    $("guide-all").innerHTML = L.length ? L.map(placeCard).join("") : '<p class="hint">Ingen steder med billede i denne kategori endnu.</p>';
+    $("guide-home").innerHTML = pick("top", 3).map(placeCard).join("");
+  }
+  fetch(C.supabaseUrl + "/functions/v1/screen-guide?all=1", { headers: { "apikey": C.supabaseKey } })
+    .then(function (r) { return r.json(); }).then(function (rows) { GUIDE = Array.isArray(rows) ? rows : []; renderGuide(); })
+    .catch(function () { $("guide-home").innerHTML = '<p class="hint">Guiden kan ikke hentes lige nu.</p>'; });
+
+  // ---- Lejligheder (målt på bolnuevo-mazarron.dk 2/12 2026) ----
+  var APT = {
+    101: "e5/WhatsApp_Billede_2022-12-17_kl_175711-3-e5920d9d.jpg", 102: "3b/102_WhatsApp_Billede_2022-11-14_kl_114949-3b39421a.jpg", 103: "d7/WhatsApp_Billede_2022-11-22_kl_104030-d7cb1b3e.jpg",
+    104: "1f/WhatsApp_Billede_2022-12-25_kl_143648-1f1817e1.jpg", 105: "95/WhatsApp_Billede_2022-12-25_kl_143647-951396f9.jpg", 106: "f9/IMG-20221128-WA0040-f9b328ed.jpg",
+    201: "e6/201WhatsApp_Billede_2022-11-14_kl_114842-e6e99dbb.jpg", 202: "1e/forside_2-1e71eb32.jpg", 203: "15/WhatsApp_Billede_2022-11-21_kl_120520-15a4f83a.jpg",
+    204: "a0/WhatsApp_Billede_2022-12-25_kl_143805-a0938136.jpg", 205: "54/forside-5496c281.jpg", 206: "da/WhatsApp_Billede_2022-12-26_kl_1545404-da28be7a.jpg",
+    301: "93/copiWhatsApp_Billede_2022-12-26_kl_154713-93dd4864.jpg", 302: "35/WhatsApp_Billede_2022-12-25_kl_143653-350ca540.jpg",
+    401: "40/Lille_udgave-40b8bc9d.jpg", 402: "39/klippet_til-39755193.jpg", 403: "f0/WhatsApp_Billede_2022-12-17_kl_1756151-f0890a23.jpg", 404: "26/WhatsApp_Billede_2022-12-17_kl_175525-2609f304.jpg",
+    405: "0b/WhatsApp_Billede_2022-12-17_kl_1755222-0bca1cbf.jpg", 406: "81/WhatsApp_Billede_2022-12-17_kl_175428-81587c3d.jpg", 407: "da/WhatsApp_Billede_2022-12-17_kl_1754232-dabb3c88.jpg", 408: "df/WhatsApp_Billede_2022-12-17_kl_175412-df310f54.jpg",
+    501: "25/WhatsApp_Billede_2022-12-17_kl_175344-25174a37.jpg", 502: "38/WhatsApp_Billede_2022-12-17_kl_1753012-38c0c51a.jpg", 503: "a7/WhatsApp_Billede_2022-12-17_kl_175253-a7f81e5b.jpg",
+    504: "5e/WhatsApp_Billede_2022-12-17_kl_175204-5e2a6650.jpg", 505: "45/WhatsApp_Billede_2022-12-17_kl_175158-45cdfd5d.jpg", 506: "d2/WhatsApp_Billede_2022-12-17_kl_175119-d2750700.jpg"
+  };
+  var STAT = { 104: "g", 203: "g", 206: "g", 204: "d", 302: "d", 404: "d" };
+  $("apts").innerHTML = Object.keys(APT).map(function (n) { var s = STAT[n]; return '<button type="button" class="f2apt" data-apt="' + n + '"><b>' + n + "</b><span>" + (s === "g" ? "Til salg" : s === "d" ? "Døgn" : "&nbsp;") + "</span></button>"; }).join("");
+  function showApt(n) {
+    document.querySelectorAll(".f2apt").forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-apt") == n); });
+    var s = STAT[n];
+    $("aptv").innerHTML = '<img src="' + IMG + APT[n] + '" alt="Udsigt fra lejlighed ' + n + '"><div class="tx"><h3 style="margin:0 0 4px;font-size:1.3rem">Lejlighed ' + n + '</h3><p class="hint" style="margin:0 0 12px">Billedet viser udsigten fra lejligheden.</p>' +
+      (s === "g" ? '<p style="margin:0 0 6px"><b>Der er en andel til salg i denne lejlighed.</b></p><p class="hint" style="margin:0 0 12px">Kontakt Andelshotellet for pris og vilkår.</p><a class="btn primary" href="tel:+4561794276">Ring og spørg</a>' : "") +
+      (s === "d" ? '<p style="margin:0 0 12px"><b>Kan bookes pr. døgn</b> – også af andre end andelshavere.</p><a class="btn primary" href="http://www.hotel-laderita.dk" target="_blank" rel="noopener">Book døgnophold ↗</a>' : "") +
+      (!s ? '<p class="hint" style="margin:0">Ingen andele til salg lige nu.</p>' : "") +
+      '<p class="hint f2only-m" style="margin:14px 0 0">Som andelshaver: se hvem der ejer andele i lejligheden, og om nogen søger den i Ønskebrønden. <span class="f2ex">eksempel</span></p></div>';
+  }
+  showApt(104);
+  $("sale").innerHTML = [104, 203, 206].map(function (n) { return '<button type="button" class="f2card" data-apt="' + n + '" style="padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer"><img src="' + IMG + APT[n] + '" alt="" loading="lazy"><div class="tx"><h3>Lejlighed ' + n + '</h3><p>Andel til salg – se udsigten</p></div></button>'; }).join("");
+
+  var v0 = "p"; try { v0 = localStorage.getItem("forside2_view") || "p"; } catch (e) {}
+  setView(v0);
+})();
+</script>
+</body>
+</html>
