@@ -1535,3 +1535,40 @@ a.btn{text-decoration:none;display:inline-block}
 /* v337: "Ønske bekræftet …" står kun i linjen (også når den er åben); andelsnummeret knækker ikke */
 .ow-n .owlab{white-space:nowrap}
 .owr.open .ow-n .owconf{font-weight:400;color:var(--muted);font-size:.82rem;margin-top:2px}
+
+/* Øje i feltet til adgangskode (Finn 21/12) */
+.pwbox { position: relative; display: block; }
+.pwbox input { width: 100%; padding-right: 2.8em; box-sizing: border-box; }
+.pweye { position: absolute; right: .25em; top: 50%; transform: translateY(-50%); background: none; border: 0; padding: .4em; color: var(--muted, #666); cursor: pointer; line-height: 0; }
+.pweye:focus-visible { outline: 2px solid currentColor; border-radius: 4px; }
+
+/* Lille kort med nålen i "Hvor er det?" (Finn 21/12) */
+.wizmini{height:170px;border:1px solid var(--line);border-radius:10px;margin-top:8px;overflow:hidden}
+.wizminirow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;flex-wrap:wrap}
+.wizminirow .hint{margin:0}
+
+/* Oversigt over udstyr – som tavlen (Finn 21/12) */
+.bkview{margin:12px 0 4px}
+.ovgrid{display:grid;grid-template-columns:6.2em repeat(var(--n),minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);margin-top:8px}
+.ovname{display:flex;align-items:center;gap:4px;padding:6px 8px;font-size:.85rem;font-weight:600;border-top:1px solid var(--line);min-height:36px;white-space:nowrap}
+.ovname.golf{color:var(--ochre)}
+.ovgrid > .ovname:first-child{border-top:0;min-height:0}
+.ovcell{position:relative;border-top:1px solid var(--line);border-left:1px solid var(--line);min-height:36px}
+.ovcell[data-ovnew]{cursor:pointer}
+.ovcell.today{background:var(--sea-soft)}
+.ovcell.past{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.08) 6px 12px)}
+.ovh{border-top:0;min-height:0;padding:6px 4px 18px;font-size:.82rem;text-align:center;position:relative}
+.ovh b{font-weight:700}
+.ovgrid.one .ovh{padding:0;height:22px}
+.ovticks{position:absolute;left:0;right:0;bottom:2px;height:14px}
+.ovt{position:absolute;top:3px;transform:translateX(-50%);font-size:.7rem;color:var(--muted)}
+.ovticks .ovt{top:0}
+.ovl{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--line);pointer-events:none}
+.ovb{position:absolute;top:5px;bottom:5px;border:0;border-radius:5px;background:var(--sea);color:#fff;font:inherit;font-size:.74rem;font-weight:700;padding:0 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;text-align:left}
+.ovb.golf{background:var(--ochre)}
+.ovb.mine{box-shadow:inset 0 0 0 2px #fff}
+.ovwarn{color:var(--danger);font-size:.85em}
+.ovhint{margin:6px 0 0}
+@media (max-width:520px){.ovgrid{grid-template-columns:5em minmax(0,1fr)}.ovname{font-size:.78rem;padding:6px 5px}}
+.bikeline{display:flex;align-items:center;gap:6px}.bikeline .licon{width:18px;height:18px;color:var(--sea);flex:none}
+.ovgrid.one .ovcell.today{background:none}

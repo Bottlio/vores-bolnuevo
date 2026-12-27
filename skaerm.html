@@ -249,7 +249,7 @@ var ACTS=[
 var ITEMS=["Cykel 1","Cykel 2","Cykel 3","Cykel 4","Golfsæt (herre)","Golfsæt (dame)"];
 // Eksempler på udlån i denne uge (dag 0 = mandag): ting, lejlighed, dag, fra kl., til kl.
 var LOANS=LIVE?[]:[["Cykel 2","103",0,9,13],["Cykel 4","206",1,10,16],["Cykel 2","103",1,9,12],["Golfsæt (dame)","104",2,8,12],["Golfsæt (herre)","105",2,13,18],["Cykel 1","202",3,9,11],["Cykel 3","105",3,14,17],["Cykel 2","103",4,10,12],["Cykel 1","202",5,9,13],["Cykel 2","202",5,9,13],["Golfsæt (herre)","206",6,8,13]];
-var H0=8,H1=20,VIEW="akt",IDLE=null,WOFF=0;
+var H0=7,H1=24,VIEW="akt",IDLE=null,WOFF=0;
 function E(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]})}
 function lanesS(rows){rows.sort(function(a,b){return a.a-b.a||b.z-a.z});var cl=[],end=-1,le=[];function fl(){var n=le.length||1;cl.forEach(function(r){r.n=n});cl=[];le=[];}
  rows.forEach(function(r){if(r.a>=end)fl();var k=-1;for(var i=0;i<le.length;i++)if(le[i]<=r.a){k=i;break;}if(k<0){k=le.length;le.push(r.z);}else le[k]=r.z;r.k=k;cl.push(r);end=Math.max(end,r.z);});fl();}
@@ -257,9 +257,9 @@ function hm(x){var h=Math.floor(x),m=Math.round((x-h)*60);return pad(h)+(m?'.'+p
 function pad(n){return n<10?"0"+n:n}
 function tick(){var d=new Date();var mc=document.getElementById("mcal");if(mc){mc.children[0].textContent=MON[d.getMonth()];mc.children[1].textContent=d.getDate();mc.children[2].textContent=DAYS[d.getDay()].toLowerCase();}document.getElementById("clock").textContent=pad(d.getHours())+"."+pad(d.getMinutes());
  document.getElementById("date").textContent=["Søndag","Mandag","Tirsdag","Onsdag","Torsdag","Fredag","Lørdag"][d.getDay()]+" "+d.getDate()+". "+MON[d.getMonth()]}
-// Hvilke dage skærmen viser. Denne uge: fra i dag og 5 dage frem (i dag fylder to pladser) – på en mandag hele ugen som normalt.
-// Bladrer man frem, vises hele uger mandag–søndag.
-function viewDays(){var t=new Date();t.setHours(0,0,0,0);var wd=(t.getDay()+6)%7;
+// Hvilke dage skærmen viser. Denne uge: fra i dag og 5 dage frem (i dag fylder to pladser) – på en søndag hele ugen som normalt.
+// Bladrer man frem, vises hele uger søndag–lørdag.
+function viewDays(){var t=new Date();t.setHours(0,0,0,0);var wd=t.getDay();   // søndag–lørdag (Finn 21/12)
  if(WOFF===0&&wd>0)return {start:t,n:6,roll:true,todayIdx:0};
  var mon=new Date(t);mon.setDate(t.getDate()-wd+7*WOFF);return {start:mon,n:7,roll:false,todayIdx:WOFF===0?wd:-1};}
 // Tidsskema (fælles for aktiviteter og udlån): tiderne til venstre, en kolonne pr. dag, timestreger for hver time
@@ -278,7 +278,7 @@ function hgridHtml(V,h0,h1,blocksFor,kind){var mon=V.start,TW=V.todayIdx;var now
  return hh;}
 function week(){var V=viewDays();wlabel(V);var cols='2.6em '+(V.roll?'minmax(0,2fr) repeat(5,minmax(0,1fr))':'repeat(7,minmax(0,1fr))');
  // Aktiviteter: kl. 8–20, længere hvis en aktivitet ligger uden for
- var A=LIVE?ACTS:ACTS.map(function(x){var o=Object.assign({},x);o.d=x.d-(V.roll?(new Date().getDay()+6)%7:0);return o});var a0=8,a1=20;A.forEach(function(x){var r=actHours(x);a0=Math.min(a0,Math.floor(r[0]));a1=Math.max(a1,Math.ceil(r[1]));});a1=Math.min(24,a1);
+ var A=LIVE?ACTS:ACTS.map(function(x){var o=Object.assign({},x);o.d=x.d-(V.roll?new Date().getDay():0);return o});var a0=8,a1=20;A.forEach(function(x){var r=actHours(x);a0=Math.min(a0,Math.floor(r[0]));a1=Math.max(a1,Math.ceil(r[1]));});a1=Math.min(24,a1);
  var wk=document.getElementById("week");wk.className="hweek";wk.style.gridTemplateColumns=cols;document.getElementById("hweek").style.gridTemplateColumns=cols;
  wk.innerHTML=hgridHtml(V,a0,a1,function(j){return A.filter(function(x){return x.d===j}).map(function(x){var r=actHours(x);
    var sig=x.nt?'':'<small>'+(x.m?x.c+'/'+x.m:x.c)+' tilmeldt</small>';
@@ -450,7 +450,7 @@ document.addEventListener("click",function(e){var g=e.target.closest&&e.target.c
  var t0=new Date();t0.setHours(0,0,0,0);var day=new Date(g.dataset.day+"T00:00");var off=Math.round((day-t0)/864e5);
  if(off<0)return;
  if(g.dataset.new==="akt"){crOpen();CR.day=off;CR.from=pad(h)+":00";crDraw();}
- else{bkOpen();BK.day=off;BK.from=Math.max(8,Math.min(19,h));BK.to=Math.min(20,BK.from+3);BK.busyRows=[];bkDraw();bkLoadDay();}});
+ else{bkOpen();BK.day=off;BK.from=Math.max(H0,Math.min(H1-1,h));BK.to=Math.min(H1,BK.from+3);BK.busyRows=[];bkDraw();bkLoadDay();}});
 document.getElementById("sv").addEventListener("input",function(e){svIdle();if(e.target.id==="svname"){SV.name=e.target.value;}});
 document.getElementById("sv").addEventListener("click",function(e){svIdle();var t=e.target;if(t.id==="svclose"||(t.id==="sv"&&!sv_kb())){svClose();return;}if(CR||BK||!SV.id)return;
  if(t.id==="svclose"||(t.id==="sv"&&!sv_kb())){svClose();return;}
@@ -495,14 +495,14 @@ document.getElementById("sv").addEventListener("click",function(e){if(!CR)return
  if(t.id==="crgo"&&!CR.busy){crSync();
   if(!CR.title.trim()){CR.err="Skriv hvad der skal ske.";crDraw();return;} if(!CR.lejl){CR.err="Vælg jeres lejlighed.";crDraw();return;} if(!CR.name.trim()){CR.err="Skriv dit fornavn.";crDraw();return;}
   var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+CR.day);var f=CR.from.split(":"),st=new Date(d);st.setHours(+f[0],+f[1]);var en=null;
-  if(CR.to){var q=CR.to.split(":");en=new Date(d);en.setHours(+q[0],+q[1]);if(en<=st)en.setDate(en.getDate()+1);}
+  if(CR.to){var q=CR.to.split(":");en=new Date(d);en.setHours(+q[0],+q[1]);if(en<=st){if(st.getHours()>=18&&(en.getHours()<6||(en.getHours()===6&&en.getMinutes()===0)))en.setDate(en.getDate()+1);else{CR.err="Sluttiden skal ligge efter starttiden.";crDraw();return;}}}
   if(st<new Date(Date.now()-3600000)){CR.err="Tidspunktet er allerede passeret.";crDraw();return;}
   CR.busy=true;CR.err="";crDraw();
   fn({action:"create",title:CR.title,place:CR.place,starts_at:st.toISOString(),ends_at:en?en.toISOString():null,signup:CR.signup,max_people:CR.max||null,lejlighed:CR.lejl,name:CR.name}).then(function(r){CR.busy=false;
    if(r.ok){CR.ok="Aktiviteten er oprettet – tak!";crDraw();var off=Math.floor((st-weekStartNow())/(7*864e5));WOFF=Math.max(0,Math.min(8,off));refresh();setTimeout(function(){if(CR&&CR.ok){svClose();CR=null;}},4000);}
    else{CR.err=r.error||"Det lykkedes ikke.";crDraw();}}).catch(function(){CR.busy=false;CR.err="Ingen forbindelse – prøv igen.";crDraw();});}
 });
-function weekStartNow(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;}
+function weekStartNow(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-d.getDay());return d;}
 
 // Skærmtastatur: når man trykker i et tekstfelt, flyttes boksen op i øverste halvdel, så feltet står over tastaturet
 (function(){var sv=document.getElementById("sv"),T=null;
@@ -512,12 +512,12 @@ function weekStartNow(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate
 })();
 
 // Booking af udstyr direkte på skærmen
-var BK=null,EQUIP=null,HOURS=[];for(var hx=8;hx<=20;hx++)HOURS.push(hx);
+var BK=null,EQUIP=null,HOURS=[];for(var hx=7;hx<=24;hx++)HOURS.push(hx);
 function rpc(name,body){var C=window.BOLNUEVO||{};return fetch(C.supabaseUrl+"/rest/v1/rpc/"+name,{method:"POST",headers:{"apikey":C.supabaseKey,"Authorization":"Bearer "+C.supabaseKey,"Content-Type":"application/json"},body:JSON.stringify(body||{})}).then(function(r){return r.json()});}
 function bkDayStart(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+BK.day);return d;}
 function bkLoadDay(){var d0=bkDayStart(),d1=new Date(d0);d1.setDate(d0.getDate()+1);
  rpc("screen_bookings",{p_from:d0.toISOString(),p_to:d1.toISOString()}).then(function(r){if(!BK)return;BK.busyRows=Array.isArray(r)?r:[];bkDraw();});}
-function bkOpen(){CR=null;BK={day:0,from:Math.min(20,Math.max(8,new Date().getHours()+1)),to:0,items:[],lejl:null,name:"",err:"",busy:false,busyRows:[]};BK.to=Math.min(20,BK.from+3);
+function bkOpen(){CR=null;BK={day:0,from:Math.min(H1-1,Math.max(H0,new Date().getHours()+1)),to:0,items:[],lejl:null,name:"",err:"",busy:false,busyRows:[]};BK.to=Math.min(H1,BK.from+3);
  document.getElementById("sv").hidden=false;svIdle();
  var p=[];if(!EQUIP)p.push(rpc("screen_equipment").then(function(r){EQUIP=Array.isArray(r)?r:[];}));if(!SV.lejls)p.push(fn({action:"lejl"}).then(function(r){SV.lejls=r.list||[];}));
  Promise.all(p).then(function(){bkLoadDay();});bkDraw();}
@@ -530,13 +530,13 @@ function bkDraw(){if(!BK)return;var t0=new Date();t0.setHours(0,0,0,0);
  var hsel=function(id,v,min){return '<select class="crsel" id="'+id+'">'+HOURS.filter(function(h){return h>=min}).map(function(h){return '<option value="'+h+'"'+(h===v?' selected':'')+'>'+pad(h)+'.00</option>'}).join("")+'</select>';};
  var h='<h2>Book udstyr</h2>'+
   '<p class="svlab">Hvilken dag?</p><div class="crdays">'+days+'</div>'+
-  '<div class="svrow"><span class="svlab" style="margin:0">Fra kl.</span>'+hsel("bkfrom",BK.from,8)+'<span class="svlab" style="margin:0">Til kl.</span>'+hsel("bkto",BK.to,BK.from+1)+'</div>'+
+  '<div class="svrow"><span class="svlab" style="margin:0">Fra kl.</span>'+hsel("bkfrom",BK.from,H0).replace('<option value="'+H1+'">'+pad(H1)+'.00</option>',"")+'<span class="svlab" style="margin:0">Til kl.</span>'+hsel("bkto",BK.to,BK.from+1)+'</div>'+
   '<p class="svlab">Hvad vil du låne? (vælg gerne flere)</p><div class="bkitems">'+(EQUIP?items:'<p>Henter…</p>')+'</div>'+
   '<p class="svlab">Vælg jeres lejlighed</p><div class="svlejl">'+(SV.lejls||[]).map(function(l){return '<button type="button" data-bl="'+E(l)+'"'+(BK.lejl===l?' class="on"':'')+'>'+E(l)+'</button>'}).join("")+'</div>'+
   '<div class="svrow"><span class="svlab" style="margin:0">Dit fornavn</span><input id="bkname" maxlength="30" autocomplete="off" value="'+E(BK.name)+'"></div>'+
   (BK.err?'<p class="sverr">'+E(BK.err)+'</p>':'')+(BK.ok?'<p class="svok">'+E(BK.ok)+'</p>':'<button type="button" class="svgo" id="bkgo">'+(BK.busy?'Booker…':'Book')+'</button>');
  document.getElementById("svbody").innerHTML=h;}
-function bkSync(){var n=document.getElementById("bkname");if(n)BK.name=n.value;var f=document.getElementById("bkfrom"),t=document.getElementById("bkto");if(f)BK.from=+f.value;if(t)BK.to=+t.value;if(BK.to<=BK.from)BK.to=Math.min(20,BK.from+1);}
+function bkSync(){var n=document.getElementById("bkname");if(n)BK.name=n.value;var f=document.getElementById("bkfrom"),t=document.getElementById("bkto");if(f)BK.from=+f.value;if(t)BK.to=+t.value;if(BK.to<=BK.from)BK.to=Math.min(H1,BK.from+1);}
 document.getElementById("sv").addEventListener("change",function(e){if(!BK)return;if(e.target.id==="bkfrom"||e.target.id==="bkto"){bkSync();bkDraw();}});
 document.getElementById("sv").addEventListener("click",function(e){if(!BK)return;var t=e.target.closest("button")||e.target;
  if(t.id==="svclose"||(t.id==="sv"&&!sv_kb())){svClose();BK=null;return;}

@@ -57,10 +57,20 @@ function distText(p) {
   var d = km(p.lat, p.lon); if (d == null) return "";
   if (d < 0.8) return "gåafstand fra hotellet";
   if (p.drive_min) return (p.drive_km < 10 ? String(p.drive_km).replace(".", ",") : Math.round(p.drive_km)) + " km · ca. " + timeText(p.drive_min) + " i bil";
-  return Math.round(d) + " km fra hotellet";
+  return Math.round(d) + " km i lige linje fra hotellet";   // fugleflugt – vejen er længere (Finn 21/12)
 }
 function timeText(m) { if (m < 60) return m + " min"; var h = Math.floor(m / 60), r = m % 60; return h + " t" + (r ? " " + r + " min" : ""); }
 /* Køretid fra hotellet (vejnet fra OpenStreetMap, uden trafik) */
+// Cykelafstand fra hotellet (Finn 21/12) – samme slags rutetjeneste som for bil, med cykelruter
+async function bikeFromHotel(lat, lon) {
+  try {
+    var u = "https://routing.openstreetmap.de/routed-bike/route/v1/driving/" + CFG.hotel.lon + "," + CFG.hotel.lat + ";" + lon + "," + lat + "?overview=false";
+    var j = await (await fetch(u)).json();
+    if (j.code !== "Ok" || !j.routes.length) return null;
+    return { km: Math.round(j.routes[0].distance / 100) / 10, min: Math.max(1, Math.round(j.routes[0].duration / 60)) };
+  } catch (e) { return null; }
+}
+var BIKE_MAX_KM = 20;   // cykelafstand beregnes for steder op til 20 km fra hotellet i lige linje
 async function driveFromHotel(lat, lon) {
   try {
     var u = "https://router.project-osrm.org/route/v1/driving/" + CFG.hotel.lon + "," + CFG.hotel.lat + ";" + lon + "," + lat + "?overview=false";
@@ -75,10 +85,9 @@ function mapsUrl(p) {
   if (p.maps_url) return p.maps_url;
   // Navn + adresse + by, så Google ikke finder et sted med samme navn et helt andet sted i Spanien
   var where = [p.area && p.area !== p.town ? p.area : "", p.town || (p.area ? "" : "Mazarrón")].filter(Boolean).join(", ");
-  // Steder med et rigtigt navn søges på navnet, så Google viser selve stedet (fx Plaza de España) og ikke bare en nål.
-  // Naturspots, parkering og ladestandere har ofte egne navne, som Google ikke kender – dem viser vi med placeringen.
-  var byCoord = ["natur", "parkering", "opladning", "vores", "lejligheden"].indexOf(p.cat) >= 0;
-  var q = (p.lat == null || !byCoord) ? (p.name + ", " + where + ", España") : (p.lat + "," + p.lon);
+  // Har stedet en placering, åbner Google Maps på netop den nål – så man ikke lander på et andet sted med samme navn (Finn 21/12).
+  // Steder uden placering søges på navn + by.
+  var q = p.lat == null ? (p.name + ", " + where + ", España") : (p.lat + "," + p.lon);
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 }
 /* ---------- vurderinger ----------
@@ -276,7 +285,8 @@ function newestVisit(prev, visits, extra) {
 function linkFields(f) {
   return '<label>Stedets hjemmeside (valgfrit)<input id="f-web" type="url" inputmode="url" value="' + esc(f.website || "") + '" placeholder="https://…"></label>' +
     '<label>Link til Google Maps (valgfrit)<input id="f-maps" type="url" inputmode="url" value="' + esc(f.maps || "") + '" placeholder="Del-link fra Google Maps"></label>' +
-    '<label>Andet link: blog, anmeldelser el.lign. (valgfrit)<input id="f-link" type="url" inputmode="url" value="' + esc(f.link || "") + '" placeholder="https://…"></label>';
+    '<label>Andet link: blog, anmeldelser el.lign. (valgfrit)<input id="f-link" type="url" inputmode="url" value="' + esc(f.link || "") + '" placeholder="https://…"></label>' +
+    '<label>Cykelvej (valgfrit)<input id="f-cykelvej" maxlength="120" value="' + esc((f.facts || {}).cykelvej || "") + '" placeholder="Fx langs strandpromenaden, så grusvej"></label>';
 }
 async function fetchWebImages(id, quiet) {
   ui.msg = "Henter billeder fra stedets hjemmeside eller blog…"; render();
@@ -568,6 +578,8 @@ function placeCard(p, detail, showKat) {
     var where = p.area && p.area !== p.town ? (p.town && p.area.indexOf(p.town) < 0 ? p.area + ", " + p.town : p.area) : (p.town || p.area);
     var meta = isApt(p.cat) ? "" : [where, distText(p), p.price].filter(Boolean).join(" · ");
     if (meta) html += '<p class="meta">' + esc(meta) + "</p>";
+    var fx = p.facts || {};
+    if (!isApt(p.cat) && (fx.cykel_min || fx.cykelvej)) html += '<p class="meta bikeline">' + ICON_BIKE + "<span>" + esc([fx.cykel_min ? (fx.cykel_km ? String(fx.cykel_km).replace(".", ",") + " km · " : "") + "ca. " + timeText(+fx.cykel_min) + " på cykel" : "", fx.cykelvej || ""].filter(Boolean).join(" · ")) + "</span></p>";
     var dsc = p.facts && p.facts.beskrivelse ? descHtml(p) : null;
     if (dsc) html += dsc.html;
     html += textsHtml(p, detail);
@@ -815,8 +827,8 @@ function screenNote() {
 function inAppNote() {
   if (!IN_APP || ui.inAppHide) return "";
   return '<div class="notice inappnote"><p><strong>Du har åbnet Vores Laderita inde i en anden app</strong> (fx Messenger). Herfra kan den ikke lægges på hjemmeskærmen.</p>' +
-    '<p>Tryk på de tre prikker <strong>•••</strong> øverst til højre og vælg <strong>' + (IS_ANDROID ? "Åbn i browser" : "Åbn i Safari") + '</strong>. ' +
-    (IS_ANDROID ? 'Tryk så på de tre prikker i Chrome og vælg <strong>Føj til startskærm</strong>.' : 'Tryk så på Del-knappen og vælg <strong>Føj til hjemmeskærm</strong>.') + '</p>' +
+    '<p>Tryk på menuen øverst til højre (ofte tre prikker <strong>•••</strong>) og vælg <strong>' + (IS_ANDROID ? "Åbn i browser" : "Åbn i Safari") + '</strong>. ' +
+    (IS_ANDROID ? 'Tryk så på de tre prikker i Chrome (eller installer-ikonet i adresselinjen) og vælg <strong>Føj til startskærm</strong>.' : 'Tryk så på Del-knappen og vælg <strong>Føj til hjemmeskærm</strong>.') + '</p>' +
     '<button class="linkbtn" type="button" id="inapp-hide">Skjul</button></div>';
 }
 // Samme toppe med billede og "Hej …" på menuen, guidens forside og siderne fra menuen
@@ -1072,7 +1084,7 @@ function render() {
     grid += nearR.length ? '<div class="towns">' + nearR.map(function (r) { return areaCard("region", r, ui.status); }).join("") + "</div>" : '<p class="empty-state">Ingen dagsture her endnu.</p>';
     if (farR.length) grid += '<h2 class="subhead">Længere ture</h2><p class="hint">Steder mere end 2½ times kørsel fra hotellet – med overnatning eller på bilturen til og fra Danmark.</p><div class="towns">' + farR.map(function (r) { return areaCard("region", r, ui.status); }).join("") + "</div>";
   } else {
-    var inCat = byStatus.filter(function (p) { return ui.cat === "alle" || p.cat === ui.cat; }), subSel = "", townSel = "", factChips = "";
+    var inCat = byStatus.filter(function (p) { return ui.cat === "alle" || p.cat === ui.cat; }), subSel = "", townSel = "", distSel = "", factChips = "";
     if (SUBCATS[ui.cat]) {
       var scs = SUBCATS[ui.cat].map(function (x) { return [x, inCat.filter(function (p) { return p.subcat === x[0]; }).length]; }).filter(function (x) { return x[1] || ui.subcat === x[0][0]; });
       var none = inCat.filter(function (p) { return !subName(ui.cat, p.subcat); }).length;
@@ -1095,6 +1107,14 @@ function render() {
       var ts2 = townsOf(inCat);
       if (ts2.length > 1 || ui.ftown) townSel = ddSel("ftown", "Byer", [["", "Alle", null]].concat(ts2.map(function (t) { return [t[0], t[0], t[1]]; })), ui.ftown);
       if (ui.ftown) inCat = inCat.filter(function (p) { return p.town === ui.ftown; });
+    }
+    // Afstand i intervaller (køretid fra hotellet; gåafstand tæller som under 15 min) – Finn 21/12
+    var dBand = function (p) { var k = km(p.lat, p.lon); if (k == null) return ""; if (k < 0.8) return "a"; var m = p.drive_min != null ? p.drive_min : k * 1.2; return m < 15 ? "a" : m < 30 ? "b" : m < 60 ? "c" : "d"; };
+    var DBANDS = [["a", "Under 15 min"], ["b", "15–30 min"], ["c", "30–60 min"], ["d", "Over 1 time"]];
+    var bandN = DBANDS.map(function (x) { return [x, inCat.filter(function (p) { return dBand(p) === x[0]; }).length]; }).filter(function (x) { return x[1] || ui.fdist === x[0][0]; });
+    if (ui.cat !== "byer" && (bandN.length > 1 || ui.fdist)) {
+      distSel = ddSel("fdist", "Afstand", [["", "Alle", null]].concat(bandN.map(function (x) { return [x[0][0], x[0][1], x[1]]; })), ui.fdist || "");
+      if (ui.fdist) inCat = inCat.filter(function (p) { return dBand(p) === ui.fdist; });
     }
     list = inCat.filter(rated);
   }
@@ -1144,7 +1164,7 @@ function render() {
   if (sub) f += '<div class="subchips">' + sub + "</div>";
   // Åbningsfiltre øverst, derefter fire lige store bokse: type, by, karakter, sortering
   if (factChips) f += factChips;
-  f += '<div class="fgrid"' + (inApt ? " hidden" : "") + ">" + (subSel || "") + (townSel || "");
+  f += '<div class="fgrid"' + (inApt ? " hidden" : "") + ">" + (subSel || "") + (townSel || "") + (distSel || "");
   var listView = list !== null;
   if (!inApt && listView) f += '<label class="fbox"><span class="flabel">Karakter</span><select data-select="rating">' +
     [[0, "Alle"], [4, "4 stjerner og op"], [5, "Kun 5 stjerner"]].map(function (r) { return '<option value="' + r[0] + '"' + ((ui.minRating || 0) === r[0] ? " selected" : "") + ">" + r[1] + "</option>"; }).join("") + "</select></label>";
@@ -1588,7 +1608,8 @@ async function loadAkt() {
   if (ui.page === "akt") render();
 }
 var AK_WEEKS = 9;   // denne uge + 8 frem
-function weekStart(off) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7 * (off || 0)); return d; }
+// Ugen går fra søndag til lørdag i booking og aktiviteter (Finn 21/12; før mandag–søndag)
+function weekStart(off) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay() + 7 * (off || 0)); return d; }
 function isoWeek(d) { var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); var n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); var y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 86400000 + 1) / 7); }
 function akGoWeek(dir) {
   var w = Math.max(0, Math.min(AK_WEEKS - 1, (ui.akWeek || 0) + dir)); if (w === (ui.akWeek || 0)) return;
@@ -1601,7 +1622,7 @@ function akGoDay(dir) {
   var t0 = new Date(); t0.setHours(0, 0, 0, 0);
   if (cur < t0 || w > AK_WEEKS - 1) return;
   // Dagene fra i dag og 5 frem hører til "denne uge"
-  if ((cur - t0) / 86400000 <= 5 && t0.getDay() !== 1 && (ui.akWeek || 0) === 0) w = 0; else w = Math.max(0, w);
+  if ((cur - t0) / 86400000 <= 5 && t0.getDay() !== 0 && (ui.akWeek || 0) === 0) w = 0; else w = Math.max(0, w);
   ui.akWeek = w; ui.akDay = dayKey(cur); render();
 }
 // Swipe til venstre/højre på ugevisningen skifter uge
@@ -1672,8 +1693,8 @@ function weekBlockHtml(list, card, emptyTxt, grid) {   // grid: tegn dagene som 
   var h = "";
   var wk = ui.akWeek || 0, ws = weekStart(wk), we = new Date(ws); we.setDate(ws.getDate() + 6);
   var days = [], todayK = dayKey(new Date());
-  // Denne uge: fra i dag og 5 dage frem (i dag fylder to pladser) – på en mandag hele ugen. Bladrer man frem, vises hele uger.
-  var t0 = new Date(); t0.setHours(0, 0, 0, 0); var roll = wk === 0 && t0.getDay() !== 1;
+  // Denne uge: fra i dag og 5 dage frem (i dag fylder to pladser) – på en søndag hele ugen. Bladrer man frem, vises hele uger.
+  var t0 = new Date(); t0.setHours(0, 0, 0, 0); var roll = wk === 0 && t0.getDay() !== 0;
   var first = roll ? t0 : ws, nd = roll ? 6 : 7;
   for (var i = 0; i < nd; i++) { var d = new Date(first); d.setDate(first.getDate() + i); days.push({ d: d, k: dayKey(d), items: [] }); }
   days.roll = roll; if (roll) { ws = first; we = new Date(first); we.setDate(first.getDate() + nd - 1); }
@@ -1684,7 +1705,7 @@ function weekBlockHtml(list, card, emptyTxt, grid) {   // grid: tegn dagene som 
   var wlabel = ws.getMonth() === we.getMonth() ? ws.getDate() + ".–" + we.getDate() + ". " + DA_MON[we.getMonth()] : ws.getDate() + ". " + DA_MON[ws.getMonth()] + " – " + we.getDate() + ". " + DA_MON[we.getMonth()];
   h += '<div class="akswipe">' +
     '<div class="akweekbar"><button class="iconbtn" type="button" data-akwk="-1" aria-label="Forrige uge"' + (wk <= 0 ? " disabled" : "") + '>‹</button>' +
-    '<div class="akwl"><strong>' + (wk === 0 ? "Denne uge" : wk === 1 ? "Næste uge" : "Uge " + isoWeek(ws)) + "</strong><span>" + wlabel + "</span></div>" +
+    '<div class="akwl"><strong>' + (wk === 0 ? "Denne uge" : wk === 1 ? "Næste uge" : "Uge " + isoWeek(new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 1))) + "</strong><span>" + wlabel + "</span></div>" +
     '<button class="iconbtn" type="button" data-akwk="1" aria-label="Næste uge"' + (wk >= AK_WEEKS - 1 ? " disabled" : "") + ">›</button></div>" +
     '<div class="akstrip" role="tablist">' + days.map(function (x) {
       return '<button type="button" role="tab" class="akdaybtn' + (x === sel ? " on" : "") + (x.k === todayK ? " today" : "") + '" data-akday="' + x.k + '" aria-selected="' + (x === sel) + '"><span class="dn">' + DA_DAY[x.d.getDay()].slice(0, 3) + '</span><span class="dd">' + x.d.getDate() + '</span><span class="dc">' + (x.items.length ? x.items.filter(function (a) { return !a.cancelled; }).map(function () { return "•"; }).join("").slice(0, 4) : "&nbsp;") + "</span></button>";
@@ -1703,7 +1724,8 @@ async function saveAkt(f) {
   var g = function (n) { return (f.elements[n].value || "").trim(); };
   var st = new Date(g("date") + "T" + g("from")), en = g("to") ? new Date(g("date") + "T" + g("to")) : null;
   if (!g("title") || isNaN(st)) { ui.aktErr = "Skriv hvad der skal ske, og vælg dato og tidspunkt."; render(); return; }
-  if (en && en <= st) en.setDate(en.getDate() + 1);   // slutter efter midnat
+  // Sluttid før starttid: fejl – undtagen sene aktiviteter (start kl. 18 eller senere, slut senest kl. 6), som slutter efter midnat (Finn 21/12)
+  if (en && en <= st) { if (st.getHours() >= 18 && (en.getHours() < 6 || (en.getHours() === 6 && en.getMinutes() === 0))) en.setDate(en.getDate() + 1); else { ui.aktErr = "Sluttiden skal ligge efter starttiden."; render(); return; } }
   if (!ui.akEdit && st < new Date(Date.now() - 3600000)) { ui.aktErr = "Tidspunktet er allerede passeret."; render(); return; }
   var max = parseInt(g("max"), 10);
   var row = { title: g("title"), starts_at: st.toISOString(), ends_at: en ? en.toISOString() : null, place: g("place") || null, description: g("desc") || null,
@@ -1737,7 +1759,7 @@ async function aktCancel(id) {
   aktData = null; render();
 }
 /* ---------- Booking af udstyr: samme ugevisning som Fælles aktiviteter. "Book udstyr" åbner en formular. Samme bookinger som på skærmen ---------- */
-var bkData = null, bkLoading = false, BK_H0 = 8, BK_H1 = 20;
+var bkData = null, bkLoading = false, BK_H0 = 7, BK_H1 = 24;   // kl. 7–24 (Finn 21/12; før 8–20)
 async function loadBk() {
   if (bkLoading) return; bkLoading = true;
   var r = await Promise.all([
@@ -1826,6 +1848,51 @@ function bkGrid(days, todayK) {
     });
   }, "bk");
 }
+// Oversigt over udstyr – som tavlen (Finn 21/12): én række pr. ting, én kolonne pr. dag, booket tid som bjælker.
+// Én dag (telefon): timerne vandret. Hele ugen (bred skærm): en lille tidslinje i hver celle.
+function bkOvGrid(days, todayK) {
+  var span = BK_H1 - BK_H0, one = days.length === 1, now = new Date();
+  var pct = function (h) { return ((h - BK_H0) / span * 100).toFixed(2) + "%"; };
+  var ticks = "";
+  for (var t = BK_H0 + 1; t < BK_H1; t += one ? 2 : 4) ticks += '<span class="ovt" style="left:' + pct(t) + '">' + p2(t) + "</span>";
+  var lines = "";
+  for (var l = BK_H0 + (one ? 1 : 4); l < BK_H1; l += one ? 1 : 4) lines += '<i class="ovl" style="left:' + pct(l) + '"></i>';
+  var head = '<div class="ovname"></div>' + days.map(function (x) {
+    return '<div class="ovcell ovh' + (x.k === todayK ? " today" : "") + '">' + (one ? ticks : "<b>" + (x.k === todayK ? "I dag" : DA_DAY[x.d.getDay()].slice(0, 3)) + "</b> " + x.d.getDate() + ". " + DA_MON[x.d.getMonth()] + '<div class="ovticks">' + ticks + "</div>") + "</div>";
+  }).join("");
+  var rows = bkData.equip.map(function (e) {
+    var warn = bkCases(e.id).length ? ' <span class="ovwarn" title="Åben sag i den sorte bog">⚠</span>' : "";
+    return '<div class="ovname ' + esc(e.kind || "") + '">' + esc(String(e.name).replace("Golfsæt ", "Golf ")) + warn + "</div>" + days.map(function (x) {
+      var d0 = new Date(x.d), d1 = new Date(x.d); d1.setDate(d1.getDate() + 1);
+      var past = d1 <= now;
+      var blocks = bkData.list.filter(function (b) { return b.equipment_id === e.id && new Date(b.starts_at) < d1 && new Date(b.ends_at) > d0; }).map(function (b) {
+        var a = Math.max(BK_H0, hOf(new Date(b.starts_at), d0, d1)), z = Math.min(BK_H1, hOf(new Date(b.ends_at), d0, d1));
+        if (z <= a) return "";
+        var mine = ui.user && b.user_id === ui.user.id, lab = bkLabel(b) || b.name || "";
+        return '<button type="button" class="ovb ' + esc(e.kind || "") + (mine ? " mine" : "") + '" data-bkpick="' + esc(bkKey(b)) + '" style="left:' + pct(a) + ";width:calc(" + ((z - a) / span * 100).toFixed(2) + '% - 2px)" title="' + esc(hhmm(new Date(b.starts_at)) + "–" + hhmm(new Date(b.ends_at)) + (lab ? " · lejl. " + lab : "")) + '">' + esc(lab) + "</button>";
+      }).join("");
+      return '<div class="ovcell' + (x.k === todayK ? " today" : "") + (past ? " past" : "") + '"' + (ui.editor && !past ? ' data-ovnew="' + esc(e.id) + '" data-day="' + x.k + '"' : "") + ">" + lines + blocks + "</div>";
+    }).join("");
+  }).join("");
+  return '<div class="ovgrid' + (one ? " one" : "") + '" style="--n:' + days.length + '">' + head + rows + "</div>" +
+    (ui.editor ? '<p class="hint ovhint">Tryk på en ledig plads for at booke netop den ting.</p>' : "");
+}
+// Tryk på en ledig plads i oversigten: åbn "Book udstyr" med tingen, dagen og klokkeslættet valgt
+document.addEventListener("click", function (e) {
+  var c = e.target.closest && e.target.closest("[data-ovnew]"); if (!c || e.target.closest("button")) return;
+  var r = c.getBoundingClientRect(), h = Math.floor(BK_H0 + (e.clientX - r.left) / r.width * (BK_H1 - BK_H0));
+  var day = c.dataset.day, f = Math.max(BK_H0, Math.min(BK_H1 - 1, h));
+  if (day === dayKey(new Date())) f = Math.max(f, Math.min(BK_H1 - 1, new Date().getHours() + 1));
+  ui.bkForm = true; ui.bkDate = day; ui.bkErr = ""; ui.msg = ""; ui.bkPick = null; ui.bkFrom = f; ui.bkTo = Math.min(BK_H1, f + 3);
+  ui.bkSel = [c.dataset.ovnew];
+  render();
+});
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-bkview]"); if (!b) return;
+  ui.bkOv = b.dataset.bkview === "ov";
+  try { localStorage.setItem("bol_bkview", ui.bkOv ? "ov" : "skema"); } catch (x) {}
+  render();
+});
 // Aktiviteter uden sluttid vises som 1½ time. Skemaet går fra kl. 8 til 20 – længere, hvis en aktivitet ligger uden for
 var AK_LEN = 1.5;
 function akEnd(a) { return a.ends_at ? new Date(a.ends_at) : new Date(new Date(a.starts_at).getTime() + AK_LEN * 3600000); }
@@ -1879,7 +1946,9 @@ function udstyrPageHtml() {
         '<div class="row wizfoot"><span></span><button class="btn" type="button" data-bkpick="">Luk</button></div></section></div>';
     }
   }
-  h += weekBlockHtml(bkData.list, bkCard, "Intet booket", bkGrid);
+  if (ui.bkOv == null) { try { ui.bkOv = localStorage.getItem("bol_bkview") === "ov"; } catch (x) { ui.bkOv = false; } }
+  h += '<div class="seg small bkview" role="group" aria-label="Visning"><button type="button" data-bkview="skema" aria-pressed="' + !ui.bkOv + '">Skema</button><button type="button" data-bkview="ov" aria-pressed="' + !!ui.bkOv + '">Oversigt over udstyr</button></div>';
+  h += weekBlockHtml(bkData.list, bkCard, "Intet booket", ui.bkOv ? bkOvGrid : bkGrid);
   return h;
 }
 async function bkBook() {
@@ -1887,7 +1956,9 @@ async function bkBook() {
   var made = [], err = "";
   for (var i = 0; i < ui.bkSel.length; i++) {
     var r = await sb.from("equipment_bookings").insert({ equipment_id: ui.bkSel[i], starts_at: rg[0].toISOString(), ends_at: rg[1].toISOString(), andel_id: me && me.andel, name: (me && me.name) || "" }).select("id").single();
-    if (r.error) { var nm = (bkData.equip.filter(function (e) { return e.id === ui.bkSel[i]; })[0] || {}).name || "Udstyret"; err = /dobbeltbooking|exclu|23P01/i.test(r.error.message + (r.error.code || "")) ? nm + " er allerede booket i det tidsrum." : "Bookingen blev ikke gemt: " + r.error.message; break; }
+    if (r.error) { var nm = (bkData.equip.filter(function (e) { return e.id === ui.bkSel[i]; })[0] || {}).name || "Udstyret"; var eb = /EN_BOOKING\|([^|]+)\|(\d\d:\d\d)/.exec(r.error.message || "");   // én booking pr. andel ad gangen (Finn 21/12)
+      err = eb ? "Jeres andel har allerede en booking (" + dayTitle(new Date(eb[1])).toLowerCase() + " kl. " + eb[1].slice(11, 16).replace(":", ".") + "–" + eb[2].replace(":", ".") + "). I kan booke igen, når den er slut, eller aflyse den." :
+        /dobbeltbooking|exclu|23P01/i.test(r.error.message + (r.error.code || "")) ? nm + " er allerede booket i det tidsrum." : "Bookingen blev ikke gemt: " + r.error.message; break; }
     made.push(r.data.id);
   }
   if (err && made.length) await sb.from("equipment_bookings").delete().in("id", made);
@@ -3339,12 +3410,14 @@ function logWhat(r) {
       if (op !== "UPDATE") return op === "INSERT" ? "Oprettede stedet " + t : "Slettede stedet " + (ref.name || t);
       var pb = ks.filter(function (k) { return k !== "facts"; }).map(function (k) { return LOG_FIELDS[k] || k; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
       if (c.facts) {
-        var fo = c.facts[0] || {}, fn = c.facts[1] || {}, FT = { saeson: ["Sæsonlukket", { ja: "ja", nej: "nej" }], frokost: ["Frokoståbent", { ja: "ja", nej: "nej" }], tidlig: ["Køkkenet om aftenen åbner", { ja: "før kl. 20", nej: "efter kl. 20", lukket: "lukket om aftenen" }] };
+        var fo = c.facts[0] || {}, fn = c.facts[1] || {}, FT = { saeson: ["Sæsonlukket", { ja: "ja", nej: "nej" }], frokost: ["Frokoståbent", { ja: "ja", nej: "nej" }], tidlig: ["Køkkenet om aftenen åbner", { ja: "før kl. 20", nej: "efter kl. 20", lukket: "lukket om aftenen" }], cykelvej: ["Cykelvej", {}] };
         Object.keys(Object.assign({}, fo, fn)).forEach(function (k) {
+          if (k === "cykel_km" || k === "cykel_min") return;   // beregnes af appen – ikke en ændring, nogen har lavet
           if (fo[k] === fn[k] || k === "beskrivelse") { if (k === "beskrivelse" && fo[k] !== fn[k]) pb.push("beskrivelse"); return; }
           var ft = FT[k]; pb.push(ft ? ft[0] + ": " + (fn[k] ? ft[1][fn[k]] || fn[k] : "ikke angivet") : k);
         });
       }
+      if (!pb.length) return "Cykelafstanden til " + t + " blev beregnet";
       return "Rettede " + t + ": " + pb.join(", ");
     case "experiences":
       if (op === "DELETE") return "Slettede sin vurdering af " + t;
@@ -3610,7 +3683,7 @@ function loginHtml() {
   var msg = (l.info ? '<p class="hint">' + esc(l.info) + "</p>" : "") + (l.err ? '<p class="err" role="alert">' + esc(l.err) + "</p>" : "");
   if (l.mode === "newpw") return '<form class="panel" id="login-form"><h2>Vælg en ny adgangskode</h2>' +
     '<p class="hint">Skriv din nye adgangskode to gange. Den skal være mindst 8 tegn.</p>' +
-    '<label>Ny adgangskode<input type="password" id="l-pass" autocomplete="new-password" required minlength="8"></label>' +
+    '<label>Ny adgangskode' + pwEye('<input type="password" id="l-pass" autocomplete="new-password" required minlength="8">') + '</label>' +
     '<label>Skriv den igen<input type="password" id="l-pass2" autocomplete="new-password" required minlength="8"></label>' + msg +
     '<div class="row"><button class="btn primary" type="submit"' + (ui.busy ? " disabled" : "") + ">" + (ui.busy ? "Gemmer…" : "Gem ny adgangskode") + "</button></div></form>";
   if (l.mode === "reset") return '<form class="panel" id="login-form"><h2>Glemt adgangskode</h2>' +
@@ -3621,7 +3694,7 @@ function loginHtml() {
     '<div class="seg" role="group" aria-label="Login"><button type="button" id="to-login" aria-pressed="' + (l.mode !== "signup") + '">Jeg har en adgangskode</button><button type="button" id="to-signup" aria-pressed="' + (l.mode === "signup") + '">Første gang: opret adgangskode</button></div>' +
     (l.mode === "signup" ? '<p class="hint">Brug den mail, du er inviteret med, og vælg en adgangskode. Du får en mail, hvor du bekræfter, og så kan du logge ind.</p>' : "") +
     '<label>Mail<input type="email" id="l-email" autocomplete="email" required value="' + esc(l.email || "") + '"></label>' +
-    '<label>Adgangskode<input type="password" id="l-pass" autocomplete="' + (l.mode === "signup" ? "new-password" : "current-password") + '" required minlength="8"></label>' +
+    '<label>Adgangskode' + pwEye('<input type="password" id="l-pass" autocomplete="' + (l.mode === "signup" ? "new-password" : "current-password") + '" required minlength="8">') + '</label>' +
     (l.mode === "signup" ? '<label>Skriv adgangskoden igen<input type="password" id="l-pass2" autocomplete="new-password" required minlength="8"></label>' : "") +
     (l.mode !== "signup" ? '<p class="forgot"><button type="button" class="linkbtn" id="to-reset">Glemt adgangskode?</button></p>' : "") + msg +
     '<div class="row"><button class="btn primary" type="submit">' + (l.mode === "signup" ? "Opret adgangskode" : "Log ind") + "</button>" + (ui.user ? '<button class="btn" type="button" id="close-login">Annuller</button>' : "") + "</div></form>";
@@ -3674,6 +3747,17 @@ async function afterLogin() {
 }
 
 /* ---------- nyt sted ud fra billede ---------- */
+// Øje i feltet til adgangskode: tryk viser/skjuler det skrevne – også "Skriv den igen" (Finn 21/12)
+var EYE_ON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function pwEye(input) { return '<span class="pwbox">' + input + '<button type="button" class="pweye" data-pweye="1" aria-label="Vis adgangskode" aria-pressed="false">' + EYE_ON + "</button></span>"; }
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-pweye]"); if (!b) return;
+  e.preventDefault();
+  var show = b.getAttribute("aria-pressed") !== "true", form = b.closest("form") || document;
+  ["l-pass", "l-pass2"].forEach(function (id) { var el = form.querySelector("#" + id); if (el) el.type = show ? "text" : "password"; });
+  b.setAttribute("aria-pressed", String(show)); b.setAttribute("aria-label", show ? "Skjul adgangskode" : "Vis adgangskode"); b.innerHTML = show ? EYE_OFF : EYE_ON;
+});
 var EXIFR_SRC = "https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js";
 function needExifr() { return window.exifr ? Promise.resolve() : loadScript(EXIFR_SRC).catch(function () {}); }
 async function readPhotoInfo(files) {
@@ -3909,7 +3993,7 @@ async function startNew(files, opts) {
   if (opts.visits && opts.visits.length) d.visits = opts.visits.slice(); if (opts.last) d.lastVisit = opts.last;
   d.fromImport = !!opts.fromImport;
   if (info.lat != null) {
-    d.lat = +info.lat.toFixed(5); d.lon = +info.lon.toFixed(5);
+    d.lat = +info.lat.toFixed(5); d.lon = +info.lon.toFixed(5); d.photoLL = d.lat + "," + d.lon;   // så kortet kan sige "Billederne er taget her"
     var near = raw.places.filter(function (p) { return p.lat != null && !isApt(p.cat); }).map(function (p) { return [p, distM(d.lat, d.lon, p.lat, p.lon)]; })
       .filter(function (x) { return x[1] < 120; }).sort(function (a, b) { return a[1] - b[1]; })[0];
     if (near) d.match = { id: near[0].id, name: near[0].name, m: Math.round(near[1]) };
@@ -4087,7 +4171,7 @@ function formHtml(f) {
       '<div><p class="hint" style="margin:0 0 6px">' + esc(posTxt) + " Den kan findes fra billedernes placering, et link fra Google Maps eller stedets navn – eller sættes med en nål på kortet.</p>" +
         (core ? '<div class="row"><button class="btn small" type="button" id="pick-map">' + ICON_PIN + " Sæt nålen på kortet</button>" + '<button class="btn small" type="button" id="find-map">' + (f.lat != null ? "Find igen ud fra navnet" : "Find ud fra navnet") + '</button><button class="btn small" type="button" id="my-loc">Brug min placering</button></div>' +
           (f.info ? '<p class="hint" role="status" style="margin-top:6px">' + esc(f.info) + "</p>" : "") +
-          (f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "") : "") + "</div>" +
+          (f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km i lige linje fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "") : "") + "</div>" +
       '<label class="inline"><input type="checkbox" id="f-guess"' + (f.guess ? " checked" : "") + "> Navnet er ikke bekræftet</label>" +
       (!f.isNew && core ? '<div><button class="btn danger" type="button" id="del-place">' + (f.confirmDel ? "Tryk igen for at slette stedet" : "Slet sted") + "</button></div>" : "") +
       "</div>" : "") +
@@ -4147,7 +4231,7 @@ function quickHtml(f) {
   if (f.manual) return '<form class="panel" id="editor"><h2>Nyt sted</h2>' +
     '<div class="row" style="align-items:flex-end"><label style="flex:1">Navn<input id="f-name" required value="' + esc(f.name) + '" placeholder="Restaurante El Puerto"></label><button class="btn" type="button" id="find-map">Find på kortet</button></div>' +
     (f.info ? '<p class="hint">' + esc(f.info) + "</p>" : "") +
-    (f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "") +
+    (f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km i lige linje fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "") +
     (f.lat != null ? '<p class="meta">' + esc([f.town, dist].filter(Boolean).join(" · ")) + "</p>" : "") +
     linkFields(f) + '<p class="hint">Har I ingen billeder, henter siden selv et par stykker fra hjemmesiden eller bloggen, når I gemmer.</p>' +
     '<div class="chips" role="group" aria-label="Kategori">' + chips + "</div>" + subChooser(f) + questionsHtml(f) +
@@ -4184,6 +4268,7 @@ function syncDraft() {
   if (v("f-cat") != null) { if (d.cat !== v("f-cat")) d.subcat = ""; d.cat = v("f-cat"); }
   if (v("f-subcat") != null) d.subcat = v("f-subcat");
   if (v("f-periode") != null) { d.facts = d.facts || {}; d.facts.periode = v("f-periode").trim(); }
+  if (v("f-cykelvej") != null) { d.facts = d.facts || {}; d.facts.cykelvej = v("f-cykelvej").trim(); }
   var favEl = document.getElementById("f-fav"); if (favEl) d.fav = favEl.checked;
   if (v("f-rating") != null) d.rating = v("f-rating") ? parseInt(v("f-rating"), 10) : null;
   if (v("f-price") != null) d.price = v("f-price");
@@ -4344,6 +4429,11 @@ async function saveDraft() {
     // Et nyt eller ændret Google Maps-link med placering vinder over billedernes placering (billederne kan være taget et stykke væk)
     var newMaps = maps && maps !== ((orig && orig.maps_url) || "");
     if (core && (d.lat == null || newMaps)) { var gc = coordsFromLink(maps) || await coordsFromShortLink(maps); if (gc) { var noPos = d.lat == null; d.lat = +gc[0].toFixed(5); d.lon = +gc[1].toFixed(5); if (noPos && !d.town) d.town = townFor(d.lat, d.lon, {}); } }
+    // Cykelafstand: beregnes for steder tæt på, når stedet er nyt, er flyttet eller mangler den (Finn 21/12)
+    d.facts = d.facts || {};
+    if (d.lat != null && (km(d.lat, d.lon) || 99) <= BIKE_MAX_KM) {
+      if (!orig || orig.lat !== d.lat || orig.lon !== d.lon || !d.facts.cykel_min) { var bk = await bikeFromHotel(d.lat, d.lon); if (bk) { d.facts.cykel_km = String(bk.km); d.facts.cykel_min = String(bk.min); } }
+    } else { delete d.facts.cykel_km; delete d.facts.cykel_min; }
     // Fakta, som alle må rette
     var row = { link: link || null, website: web || null, maps_url: maps || null, facts: cleanFacts(d), price: d.price, guess: d.guess, updated_at: new Date().toISOString() };
     if (core) {
@@ -4554,7 +4644,7 @@ async function handleReport(id, remove) {
    Tilbage-pilen (og telefonens egen tilbage) går ét skridt tilbage; huset går til forsiden. */
 var navStack = [];
 function snap() { return { menu: !!ui.menu, cat: ui.cat, town: ui.town, region: ui.region, sub: ui.sub, subcat: ui.subcat, ftown: ui.ftown, place: ui.place, page: ui.page, y: window.scrollY }; }
-function atStart() { return ui.cat === "hjem" && !ui.town && !ui.region && !ui.place && !ui.page && !ui.subcat && !ui.ftown && !ui.sub && !ui.fOpen && !ui.fSun && !ui.fEarly && !ui.fLunch; }
+function atStart() { return ui.cat === "hjem" && !ui.town && !ui.region && !ui.place && !ui.page && !ui.subcat && !ui.ftown && !ui.fdist && !ui.sub && !ui.fOpen && !ui.fSun && !ui.fEarly && !ui.fLunch; }
 function nav(change) {
   navStack.push(snap()); if (navStack.length > 60) navStack.shift();
   change(); ui.panel = false;
@@ -4762,11 +4852,14 @@ var DEMO = {
 var HELP_FAQ = [
   ["start", "Login og opsætning", [
     ["Hvordan logger jeg ind første gang?", "<ol><li>Åbn Vores Laderita – fx via linket i den invitation, du har fået.</li><li>Tryk på <strong>Første gang: opret adgangskode</strong>.</li><li>Skriv den mail, andelsforeningen har på dig (eller den, du er inviteret med), og vælg en adgangskode (mindst 8 tegn).</li><li>Du får en mail fra Vores Laderita, der hedder <em>Bekræft din mail</em>. Tryk på linket <em>Bekræft min mail</em>.</li><li>Kom tilbage til Vores Laderita og log ind med mail og adgangskode.</li></ol>"],
+    ["Vi er to på andelen – hvordan logger vi ind?", "<p>Hver af jer logger ind med sin <strong>egen mail</strong> – den, der står i andelshaverlisten – og vælger sin egen adgangskode. I ser begge den samme andel og det samme indhold.</p><p>Deler I én mail, kan I bruge det samme login på hver jeres telefon.</p><p>Står den ene af jer ikke i andelshaverlisten, eller er mailen forkert, så skriv til administratoren (se nederst på hjælpesiden).</p>"],
     ["Jeg har glemt min adgangskode", "<ol><li>Tryk på <strong>Glemt adgangskode?</strong> under feltet til adgangskoden på log ind-siden.</li><li>Skriv din mail og tryk <strong>Send link</strong>.</li><li>Åbn mailen. Den hedder <em>Ny adgangskode til Vores Laderita</em>. Tryk på linket <em>Vælg ny adgangskode</em>. Kan du ikke finde mailen, så kig i uønsket post (spam).</li><li>Skriv din nye adgangskode to gange og tryk <strong>Gem ny adgangskode</strong>.</li></ol><p>Så er du logget ind igen.</p>"],
     ["Hvordan får jeg Vores Laderita som \"app\" på min telefon?", "<p>Vores Laderita er ikke en app, du henter i App Store eller Google Play. Det er en hjemmeside. Men du kan lægge den på telefonens hjemmeskærm med sit eget ikon. Så åbner den med ét tryk og ser ud og opfører sig som en app – og du skal ikke logge ind hver gang.</p>" +
-      "<p><strong>Åbnede du linket fra Messenger, Facebook eller en mail-app?</strong> Så åbner Vores Laderita inde i den app, og der kan den ikke lægges på hjemmeskærmen. Tryk først på de tre prikker øverst og vælg <strong>Åbn i browser</strong> (Android) eller <strong>Åbn i Safari</strong> (iPhone).</p>" +
+      "<p><strong>Åbnede du linket fra Messenger, Facebook eller en mail-app?</strong> Så åbner Vores Laderita inde i den app, og der kan den ikke lægges på hjemmeskærmen. Tryk først på menuen øverst – ofte tre prikker (••• eller ⋮), nogle gange en pil eller et lille kompas – og vælg <strong>Åbn i browser</strong> (Android) eller <strong>Åbn i Safari</strong> (iPhone).</p>" +
       "<p><strong>iPhone og iPad</strong> – åbn Vores Laderita i <strong>Safari</strong>:</p><ol><li>Tryk på Del-knappen " + DEMO.share + " nederst (på iPad øverst).</li><li>Rul lidt ned og tryk <strong>Føj til hjemmeskærm</strong> " + DEMO.addhome + ".</li><li>Tryk <strong>Tilføj</strong> øverst til højre.</li></ol>" +
-      "<p><strong>Android</strong> – åbn Vores Laderita i <strong>Chrome</strong>:</p><ol><li>Tryk på de tre prikker " + DEMO.dots + " øverst til højre.</li><li>Tryk <strong>Føj til startskærm</strong> (eller <strong>Installer app</strong>).</li><li>Tryk <strong>Tilføj</strong>.</li></ol><p>Nu ligger Vores Laderita som et ikon sammen med dine andre apps.</p>"],
+      "<p><strong>Chrome på iPhone</strong>: tryk på Del-knappen " + DEMO.share + " i adresselinjen øverst, og vælg <strong>Føj til hjemmeskærm</strong>.</p>" +
+      "<p><strong>Android</strong> – åbn Vores Laderita i <strong>Chrome</strong>:</p><ol><li>Tryk på de tre prikker " + DEMO.dots + " øverst til højre. Ser du i stedet et lille ikon med en pil eller en skærm i adresselinjen, kan du trykke på det – så springer du direkte til punkt 3.</li><li>Tryk <strong>Føj til startskærm</strong> (eller <strong>Installer app</strong>).</li><li>Tryk <strong>Tilføj</strong> (eller <strong>Installer</strong>).</li></ol>" +
+      "<p><strong>Samsung-telefon med Samsung Internet</strong>: tryk på menuen ☰ nederst til højre, vælg <strong>Tilføj side til</strong> og derefter <strong>Startskærm</strong>.</p><p>Nu ligger Vores Laderita som et ikon sammen med dine andre apps.</p>"],
     ["Hvordan kommer jeg tilbage?", "<p>" + DEMO.back + " øverst til højre går et skridt tilbage.</p><p>" + DEMO.home + " går til forsiden.</p>"],
     ["Hvor finder jeg hjælp?", "<p>Tryk på " + DEMO.help + " øverst til højre. Den virker også, før du er logget ind.</p>"],
     ["Kan jeg se velkomsten igen?", "<p>Ja: <button type=\"button\" class=\"linkbtn\" id=\"show-welcome\">Vis velkomsten igen</button>.</p><p>Vil du se <strong>alle</strong> velkomsterne igen – også dem, der kommer første gang du går ind i aktiviteter, booking, guiden og den sorte bog? <button type=\"button\" class=\"linkbtn\" data-wreset=\"1\">Vis alle velkomster igen</button></p>"]
@@ -4867,7 +4960,7 @@ var HELP_AKT = ["akt", "Fælles aktiviteter", [
 ]];
 var HELP_BK = ["udstyr", "Booking af udstyr", [
   ["Hvad kan jeg låne?", "<p>Cykler og golfsæt – det, der står på listen, når du trykker <strong>+ Book udstyr</strong>.</p><p>Bookingerne er de samme som på skærmen i receptionen. Du kan også booke hjemmefra, fx to cykler til næste uge.</p>"],
-  ["Hvordan finder jeg rundt i oversigten?", "<p>Den virker som kalenderen under Fælles aktiviteter: <strong>Denne uge</strong>, pilene <strong>‹ ›</strong> og dagene i strimlen. Skemaet går fra kl. 8 til 20. Hver booking står som en blok med lejlighed og hvad der er booket.</p>"],
+  ["Hvordan finder jeg rundt i oversigten?", "<p>Den virker som kalenderen under Fælles aktiviteter: <strong>Denne uge</strong>, pilene <strong>‹ ›</strong> og dagene i strimlen. Ugen går fra søndag til lørdag, og skemaet går fra kl. 7 til 24. Hver booking står som en blok med lejlighed og hvad der er booket.</p>"],
   ["Hvordan booker jeg?", "<ol><li>Tryk <strong>+ Book udstyr</strong> nederst til højre – eller tryk på en tom plads i skemaet.</li><li>Vælg dato og <strong>Fra kl.</strong> og <strong>Til kl.</strong></li><li>Tryk på det, du vil låne. Du kan vælge flere ting på én gang.</li><li>Tryk <strong>Book</strong>.</li></ol>"],
   ["Hvorfor er noget gråt eller \"optaget\"?", "<p>Så er det allerede booket i det tidsrum. Vælg et andet tidspunkt eller noget andet udstyr.</p>"],
   ["Hvordan aflyser jeg en booking?", "<p>Tryk på blokken i skemaet og tryk <strong>Aflys</strong> ud for det, der skal aflyses. Har du booket flere ting, kan du aflyse én ad gangen.</p>"],
@@ -5039,7 +5132,7 @@ function wizStartHtml() {
 }
 function wizardHtml(f) {
   var step = f.wiz, body = "", foot = "";
-  var choices = f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "";
+  var choices = f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km i lige linje fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "";
   if (step === 2) {
     var thumbs = f.items.length ? '<div class="qthumbs">' + f.items.map(function (it, i) { return '<div class="qthumb"><img src="' + esc(it.url || photoUrl(it.path, true)) + '" alt="">' + visBtn(it, i) + "</div>"; }).join("") + "</div>" : "";
     body = thumbs + (f.finding ? '<p class="finding" role="status"><span class="spin" aria-hidden="true"></span>Finder stedet ud fra billederne …</p>' : "") +
@@ -5048,7 +5141,9 @@ function wizardHtml(f) {
       '<label>Stedets navn<input id="f-name" value="' + esc(f.name) + '" placeholder="Fx Restaurante El Puerto" autocomplete="off"></label>' +
       '<div class="wizrow"><button class="btn" type="button" id="find-map">' + ICON_PIN + " Find på kortet</button>" + (navigator.geolocation ? '<button class="btn" type="button" id="my-loc">Brug min placering</button>' : "") + "</div>" +
       (f.info ? '<p class="hint">' + esc(f.info) + "</p>" : "") + choices +
-      (f.lat != null ? '<p class="wizfound">' + ICON_PIN + "<span>" + esc([f.town, distText(f)].filter(Boolean).join(" · ") || "Placering fundet") + "</span></p>" : "");
+      (f.lat != null ? '<p class="wizfound">' + ICON_PIN + "<span>" + esc([f.town, distText(f)].filter(Boolean).join(" · ") || "Placering fundet") + "</span></p>" +
+        // Lille kort, så man kan se og bekræfte placeringen, før man går videre (Finn 21/12)
+        '<div id="wizmini" class="wizmini" data-ll="' + f.lat + "," + f.lon + '"></div><div class="wizminirow"><span class="hint">' + (f.photoLL === f.lat + "," + f.lon ? "Billederne er taget her. Passer det?" : "Er nålen det rigtige sted?") + '</span><button class="btn small" type="button" id="pick-map">' + ICON_PIN + " Flyt nålen</button></div>" : "");
     foot = '<button type="button" class="btn" data-wiz="back">Tilbage</button><button type="button" class="btn primary" data-wiz="next">Næste</button>';
   } else if (step === 3) {
     body = '<div class="wizcats">' + CATS.filter(function (c) { return c[0] !== "vores" && c[0] !== "lejligheden"; }).map(function (c) {
@@ -5064,8 +5159,23 @@ function wizardHtml(f) {
     foot = '<button type="button" class="btn" data-wiz="back">Tilbage</button><button type="submit" class="btn primary"' + (ui.busy ? " disabled" : "") + ">" + (ui.busy ? "Gemmer…" : "Gem stedet") + "</button>";
   }
   return '<div class="wizwrap"><div class="rback"></div><form class="helpmodal wiz" id="editor" role="dialog" aria-modal="true">' + wizHead(step, WIZ_STEPS[step - 1]) + body +
-    (f.err ? '<p class="err" role="alert">' + esc(f.err) + "</p>" : "") + '<div class="row wizfoot">' + foot + "</div></form></div>";
+    (f.err ? '<p class="err" role="alert">' + esc(f.err) + "</p>" : "") + '<div class="row wizfoot">' + foot + "</div></form></div>" + (step === 2 ? pickMapHtml(f) : "");
 }
+// Det lille kort i "Hvor er det?" – tegnes efter hver tegning af siden, kun når placeringen er ændret
+var miniObj = null, miniKey = "";
+function initMiniMap() {
+  var el = document.getElementById("wizmini");
+  if (!el || !window.L) { if (miniObj && (!el || miniObj._container !== el)) { miniObj.remove(); miniObj = null; miniKey = ""; } return; }
+  var ll = el.dataset.ll.split(",").map(Number);
+  if (miniObj && miniObj._container === el && miniKey === el.dataset.ll) return;
+  if (miniObj) { miniObj.remove(); miniObj = null; }
+  miniKey = el.dataset.ll;
+  var m = miniObj = L.map(el, { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tap: false, touchZoom: false }).setView(ll, 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
+  L.marker(ll).addTo(m);
+  setTimeout(function () { m.invalidateSize(); }, 60);
+}
+(function () { var r0 = render; render = function () { var out = r0.apply(this, arguments); initMiniMap(); return out; }; })();
 function wizDoneHtml() {
   var w = ui.wizDone, p = places.filter(function (x) { return x.id === w.id; })[0];
   return '<div class="wizwrap"><div class="rback" data-wizdone="close"></div><div class="helpmodal wiz wizdone" role="dialog" aria-modal="true"><button type="button" class="hclose" data-wizdone="close" aria-label="Luk">×</button>' +
@@ -5150,7 +5260,7 @@ document.addEventListener("click", async function (e) {
   if (t.dataset.sort) { ui.sort = t.dataset.sort; render(); return; }
   if (t.dataset.view) { ui.view = t.dataset.view; render(); return; }
   if (t.dataset.scope) { ui.scope = t.dataset.scope; decorate(); render(); return; }
-  if (t.dataset.cat) { var ct = t.dataset.cat; if (ct === ui.cat && !ui.town && !ui.region) return; nav(function () { ui.town = null; ui.region = null; ui.ftown = null; ui.subcat = null; ui.fOpen = false; ui.fSun = false; ui.fEarly = false; ui.fLunch = false; ui.sub = null; ui.cat = ct; }); return; }
+  if (t.dataset.cat) { var ct = t.dataset.cat; if (ct === ui.cat && !ui.town && !ui.region) return; nav(function () { ui.town = null; ui.region = null; ui.ftown = null; ui.fdist = null; ui.subcat = null; ui.fOpen = false; ui.fSun = false; ui.fEarly = false; ui.fLunch = false; ui.sub = null; ui.cat = ct; }); return; }
   if (t.dataset.step || t.dataset.go) {
     var tr = t.closest("[data-car]").querySelector(".track"), n = tr.children.length;
     var cur = Math.round(tr.scrollLeft / tr.clientWidth);
@@ -5353,6 +5463,7 @@ document.addEventListener("change", function (e) {
   if (sel.dataset.select === "scope") { ui.scope = sel.value; decorate(); }
   if (sel.dataset.select === "subcat") ui.subcat = sel.value || null;
   if (sel.dataset.select === "ftown") ui.ftown = sel.value || null;
+  if (sel.dataset.select === "fdist") ui.fdist = sel.value || null;
   if (sel.dataset.select === "sub") ui.sub = sel.value || null;
   render();
 });
@@ -5366,7 +5477,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 337;
+var APP_VERSION = 338;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
@@ -5378,7 +5489,7 @@ async function checkForUpdate() {
 var hiddenAt = 0;
 function resetToStart(toMenu) {
   if (ui.draft || ui.areaDraft || ui.busy || (window.BOL && window.BOL.importing)) return;
-  ui.cat = "hjem"; ui.view = "liste"; ui.town = null; ui.region = null; ui.ftown = null; ui.subcat = null; ui.sub = null; ui.place = null;
+  ui.cat = "hjem"; ui.view = "liste"; ui.town = null; ui.region = null; ui.ftown = null; ui.fdist = null; ui.subcat = null; ui.sub = null; ui.place = null;
   ui.fOpen = ui.fSun = ui.fEarly = ui.fLunch = false; ui.minRating = 0; ui.q = ""; ui.msg = ""; ui.page = null; navStack = []; ui.menu = !!toMenu && TEST_MENU;
   try { history.replaceState(null, "", location.pathname); } catch (e) {}
   render(); window.scrollTo({ top: 0 });
