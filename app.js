@@ -1956,8 +1956,8 @@ async function bkBook() {
   var made = [], err = "";
   for (var i = 0; i < ui.bkSel.length; i++) {
     var r = await sb.from("equipment_bookings").insert({ equipment_id: ui.bkSel[i], starts_at: rg[0].toISOString(), ends_at: rg[1].toISOString(), andel_id: me && me.andel, name: (me && me.name) || "" }).select("id").single();
-    if (r.error) { var nm = (bkData.equip.filter(function (e) { return e.id === ui.bkSel[i]; })[0] || {}).name || "Udstyret"; var eb = /EN_BOOKING\|([^|]+)\|(\d\d:\d\d)/.exec(r.error.message || "");   // én booking pr. andel ad gangen (Finn 21/12)
-      err = eb ? "Jeres andel har allerede en booking (" + dayTitle(new Date(eb[1])).toLowerCase() + " kl. " + eb[1].slice(11, 16).replace(":", ".") + "–" + eb[2].replace(":", ".") + "). I kan booke igen, når den er slut, eller aflyse den." :
+    if (r.error) { var nm = (bkData.equip.filter(function (e) { return e.id === ui.bkSel[i]; })[0] || {}).name || "Udstyret"; var eb = /EN_BOOKING\|([^|]+)\|(\d\d:\d\d)\|?(\w*)/.exec(r.error.message || "");   // én booking pr. andel ad gangen pr. slags udstyr (Finn 21/12, Christian 27/12)
+      err = eb ? "Jeres andel har allerede en booking af " + (eb[3] === "golf" ? "golfsæt" : eb[3] === "cykel" ? "cykler" : "den slags udstyr") + " (" + dayTitle(new Date(eb[1])).toLowerCase() + " kl. " + eb[1].slice(11, 16).replace(":", ".") + "–" + eb[2].replace(":", ".") + "). I kan booke igen, når den er slut, eller aflyse den." :
         /dobbeltbooking|exclu|23P01/i.test(r.error.message + (r.error.code || "")) ? nm + " er allerede booket i det tidsrum." : "Bookingen blev ikke gemt: " + r.error.message; break; }
     made.push(r.data.id);
   }
@@ -4961,6 +4961,7 @@ var HELP_AKT = ["akt", "Fælles aktiviteter", [
 var HELP_BK = ["udstyr", "Booking af udstyr", [
   ["Hvad kan jeg låne?", "<p>Cykler og golfsæt – det, der står på listen, når du trykker <strong>+ Book udstyr</strong>.</p><p>Bookingerne er de samme som på skærmen i receptionen. Du kan også booke hjemmefra, fx to cykler til næste uge.</p>"],
   ["Hvordan finder jeg rundt i oversigten?", "<p>Den virker som kalenderen under Fælles aktiviteter: <strong>Denne uge</strong>, pilene <strong>‹ ›</strong> og dagene i strimlen. Ugen går fra søndag til lørdag, og skemaet går fra kl. 7 til 24. Hver booking står som en blok med lejlighed og hvad der er booket.</p>"],
+  ["Hvor mange bookinger må vi have?", "<p>Hver andel kan have <strong>én booking af cykler</strong> og <strong>én booking af golfsæt</strong> ad gangen. Én booking kan godt rumme flere ting på samme tid – fx fire cykler til hele familien.</p><p>Når bookingen er slut, kan I booke igen. Vil I booke en anden dag, før den er slut, så aflys den første.</p>"],
   ["Hvordan booker jeg?", "<ol><li>Tryk <strong>+ Book udstyr</strong> nederst til højre – eller tryk på en tom plads i skemaet.</li><li>Vælg dato og <strong>Fra kl.</strong> og <strong>Til kl.</strong></li><li>Tryk på det, du vil låne. Du kan vælge flere ting på én gang.</li><li>Tryk <strong>Book</strong>.</li></ol>"],
   ["Hvorfor er noget gråt eller \"optaget\"?", "<p>Så er det allerede booket i det tidsrum. Vælg et andet tidspunkt eller noget andet udstyr.</p>"],
   ["Hvordan aflyser jeg en booking?", "<p>Tryk på blokken i skemaet og tryk <strong>Aflys</strong> ud for det, der skal aflyses. Har du booket flere ting, kan du aflyse én ad gangen.</p>"],
@@ -5477,7 +5478,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 338;
+var APP_VERSION = 339;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
