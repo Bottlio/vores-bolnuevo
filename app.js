@@ -4125,7 +4125,15 @@ function useMyLocation(auto) {
   if (!navigator.geolocation) { d.info = "Telefonen kan ikke give placeringen her."; render(); return; }
   if (!auto) d.info = "Finder din placering…"; render();
   navigator.geolocation.getCurrentPosition(async function (pos) {
-    d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5);
+    var la = +pos.coords.latitude.toFixed(5), lo = +pos.coords.longitude.toFixed(5), far = km(la, lo);
+    // Langt fra hotellet (fx hjemme i Danmark): brug den ikke uden at spørge (Aarhus-fejlen 25/12)
+    if (far != null && far > 150) {
+      if (ui.draft !== d) return;
+      d.choices = [{ name: "", lat: la, lon: lo, cat: null, subcat: null, addr: "Din placering lige nu", km: far, address: {} }];
+      d.info = "Du er ca. " + Math.round(far).toLocaleString("da-DK") + " km fra hotellet, så det er nok ikke stedets placering. Skriv navnet og tryk \"Find på kortet\" i stedet. Står du ved stedet, så tryk på din placering herunder.";
+      render(); return;
+    }
+    d.lat = la; d.lon = lo;
     var found = await lookupPlace(d.lat, d.lon);
     if (ui.draft !== d) return;
     if (!d.name) d.name = found.name; d.area = d.area || found.area; d.town = d.town || found.town || ""; d.cat = found.cat; if (found.subcat) d.subcat = found.subcat;
@@ -5480,7 +5488,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 340;
+var APP_VERSION = 341;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
