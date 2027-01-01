@@ -1588,7 +1588,7 @@ function renderMenu() {
   var mainT = MM.filter(function (m) { return MENU_AH.indexOf(m[0]) < 0; });
   var ahT = MENU_AH.map(function (k) { return MM.filter(function (m) { return m[0] === k; })[0]; }).filter(Boolean);
   html += '<nav class="menugrid" aria-label="Startmenu">' + mainT.map(tileHtml).join("") + "</nav>";
-  html += '<p class="footlabel menulab">Andelshotellet</p><nav class="menugrid mah n' + ahT.length + '" aria-label="Andelshotellet">' + ahT.map(tileHtml).join("") + "</nav>";
+  html += '<nav class="menugrid mah n' + ahT.length + '" aria-label="Andelshotellet">' + ahT.map(tileHtml).join("") + "</nav>";
   html += '<p class="hint menunote">AHbooking og Bolnuevo-Mazarron.dk er Andelshotellets egne sider og åbner i et nyt vindue. AHbooking har sit eget login.</p>';
   if (ui.ahAsk) html += '<div class="wizwrap"><div class="rback" data-ahask="0"></div><section class="helpmodal wiz pop ahask" role="dialog" aria-labelledby="ahask-h"><button type="button" class="hclose" data-ahask="0" aria-label="Luk">×</button>' +
     '<h2 id="ahask-h">Skal du frigive en uge?</h2><p>Måske ønsker en anden netop din uge. Se Ønskebrønden først.</p>' +
@@ -4975,7 +4975,7 @@ var HELP_SORTBOG_DRIFT = ["sortbog-drift", "Den sorte bog – kun for Drift", [
 var HI_BACK = '<span class="hico" aria-label="tilbage-pilen">' + ICON_BACK + "</span>", HI_HOME = '<span class="hico" aria-label="huset">' + ICON_HOME + "</span>",
   HI_MENU = '<span class="hico" aria-label="menuknappen">' + ICON_MENU4 + "</span>", HI_HELP = '<span class="hico hq" aria-label="spørgsmålstegnet">?</span>';
 var HELP_MENU = ["menu", "Menuen", [
-  ["Hvad er menuen?", "<p>Menuen er appens forside. Øverst står appens fire dele:</p><ul><li><strong>Guide til området</strong> – spisesteder, strande, udflugter og andelshavernes tips.</li><li><strong>Booking af udstyr</strong> – lån cykler og golfsæt.</li><li><strong>Fælles aktiviteter</strong> – se hvad der sker, tilmeld dig eller opret en aktivitet.</li><li><strong>Den sorte bog</strong> – meld, hvis noget er gået i stykker eller mangler.</li></ul><p>Under overskriften <strong>Andelshotellet</strong> står:</p><ul><li><strong>AHbooking</strong> – Andelshotellets eget bookingsystem til uger, point og år-rul.</li><li><strong>Bolnuevo-Mazarron.dk</strong> – Andelshotellets hjemmeside med nyheder, dokumenter, referater og kontakt.</li></ul><p>Tryk på et felt for at komme ind. AHbooking og hjemmesiden åbner i et nyt vindue.</p>"],
+  ["Hvad er menuen?", "<p>Menuen er appens forside. Øverst står appens fire dele:</p><ul><li><strong>Guide til området</strong> – spisesteder, strande, udflugter og andelshavernes tips.</li><li><strong>Booking af udstyr</strong> – lån cykler og golfsæt.</li><li><strong>Fælles aktiviteter</strong> – se hvad der sker, tilmeld dig eller opret en aktivitet.</li><li><strong>Den sorte bog</strong> – meld, hvis noget er gået i stykker eller mangler.</li></ul><p>Under dem står Andelshotellets egne ting:</p><ul><li><strong>AHbooking</strong> – Andelshotellets eget bookingsystem til uger, point og år-rul.</li><li><strong>Bolnuevo-Mazarron.dk</strong> – Andelshotellets hjemmeside med nyheder, dokumenter, referater og kontakt.</li></ul><p>Tryk på et felt for at komme ind. AHbooking og hjemmesiden åbner i et nyt vindue.</p>"],
   ["Hvordan kommer jeg tilbage til menuen?", "<p>Tryk på knappen med de fire små farvede felter " + HI_MENU + " øverst til højre. Den virker overalt i appen.</p>"],
   ["Hvad betyder knapperne øverst til højre?", "<ul class=\"hicons\"><li>" + HI_MENU + " <span><strong>Menuen</strong> – tilbage til forsiden.</span></li><li>" + HI_HOME + " <span><strong>Huset</strong> – kun inde i Guiden: tilbage til Guidens forside.</span></li><li>" + HI_BACK + " <span><strong>Pilen</strong> – ét skridt tilbage, til der hvor du var før.</span></li><li>" + HI_HELP + " <span><strong>Spørgsmålstegnet</strong> – hjælp til den del, du står i.</span></li></ul>"],
   ["Hvad er AHbooking?", "<p>AHbooking er Andelshotellets eget system, hvor man booker uger i lejlighederne og ser point og år-rul. Det har sit eget login og åbner i et nyt vindue. Det er ikke en del af denne app, så spørgsmål om AHbooking skal gå til Andelshotellet.</p>"],
@@ -5514,7 +5514,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 343;
+var APP_VERSION = 344;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
