@@ -1524,8 +1524,13 @@ var MENU = [
   ["udstyr", ICON_BIKE, "Booking af udstyr", "Cykler, golfsæt og andet, der kan lånes"],
   ["akt", ICON_CAL, "Fælles aktiviteter", "Se hvad der sker, tilmeld dig eller opret en aktivitet"],
   ["sortbog", ICON_BOOK, "Den sorte bog", "Er noget gået i stykker, eller mangler der noget?"],
-  ["ahbooking", ICON_KEYBED, "AHbooking", "Book uger i lejlighederne, point og år-rul"]
+  ["ahbooking", ICON_KEYBED, "AHbooking", "Book uger i lejlighederne, point og år-rul"],
+  ["web", null, "Bolnuevo-Mazarron.dk", "Andelshotellets hjemmeside: nyheder, dokumenter og kontakt"]
 ];
+// Sektionen "Andelshotellet" under menuen (Christian 1/1 2027): Ønskebrønden, AHbooking og hjemmesiden
+var MENU_AH = ["oensker", "ahbooking", "web"];
+var WEB_URL = "https://www.bolnuevo-mazarron.dk/";
+var ICON_GLOBE = licon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>');
 // Tydelig testbesked øverst i de dele, der endnu kun er til afprøvning
 function testNote(txt) { return '<div class="testnote" role="note"><p class="tn-h">Test – ikke i brug endnu</p><p>' + esc(txt) + "</p></div>"; }
 var MENU_TEST = { udstyr: 1, akt: 1, sortbog: 1, oensker: 1 };
@@ -1566,20 +1571,25 @@ function renderMenu() {
     guide: '<span class="mrate" aria-hidden="true"><span class="mstars">★★★★★</span><span class="mpair"><span class="mb mb-v">' + visitSvg(true) + '</span><span class="mb mb-h">' + heartSvg(true) + "</span></span></span>",
     udstyr: '<span class="micon mright">' + ICON_BIKE + "</span>",
     sortbog: '<span class="micon mright">' + ICON_BOOK + "</span>",
-    oensker: '<span class="micon mright">' + ICON_WELL + "</span>"
+    oensker: '<span class="micon mright">' + ICON_WELL + "</span>",
+    web: '<span class="micon mright">' + ICON_GLOBE + "</span>"
   };
   html += menuNotesHtml();
   // Ønskebrønden vises kun for dem, databasen giver adgang (under testen kun administratoren)
   if (owCan === null && ui.user) loadOwCan();
   if (owShow() && !owData) loadOw();
   var MM = MENU.slice(); if (owShow()) MM.splice(MM.length - 1, 0, ["oensker", ICON_WELL, "Ønskebrønden", "Find en lejlighed, sælg en uge, eller køb og sælg point"]);
-  html += '<nav class="menugrid" aria-label="Startmenu">' + MM.map(function (m) {
-    var inner = (deco[m[0]] ? "" : '<span class="micon">' + m[1] + "</span>") + '<span class="mtext"><span class="mtitle">' + m[2] + (m[0] === "ahbooking" ? ' <span class="mext" aria-hidden="true">↗</span>' : "") + (MENU_TEST[m[0]] ? ' <span class="mtest">Test</span>' : "") + '</span><span class="msub">' + m[3] + "</span></span>" + (deco[m[0]] ? '<span class="mdeco">' + deco[m[0]] + "</span>" : "");
-    return m[0] === "ahbooking"
-      ? '<a class="mtile m-ah" href="https://ahbooking.dk/" target="_blank" rel="noopener">' + inner + "</a>"
+  var tileHtml = function (m) {
+    var inner = (deco[m[0]] ? "" : '<span class="micon">' + m[1] + "</span>") + '<span class="mtext"><span class="mtitle">' + m[2] + (m[0] === "ahbooking" || m[0] === "web" ? ' <span class="mext" aria-hidden="true">↗</span>' : "") + (MENU_TEST[m[0]] ? ' <span class="mtest">Test</span>' : "") + '</span><span class="msub">' + m[3] + "</span></span>" + (deco[m[0]] ? '<span class="mdeco">' + deco[m[0]] + "</span>" : "");
+    return m[0] === "ahbooking" ? '<a class="mtile m-ah" href="https://ahbooking.dk/" target="_blank" rel="noopener">' + inner + "</a>"
+      : m[0] === "web" ? '<a class="mtile m-web" href="' + WEB_URL + '" target="_blank" rel="noopener">' + inner + "</a>"
       : '<button class="mtile m-' + m[0] + '" type="button" data-menu="' + m[0] + '">' + inner + "</button>";
-  }).join("") + "</nav>";
-  html += '<p class="hint menunote">AHbooking er Andelshotellets eget system og har sit eget login.</p>';
+  };
+  var mainT = MM.filter(function (m) { return MENU_AH.indexOf(m[0]) < 0; });
+  var ahT = MENU_AH.map(function (k) { return MM.filter(function (m) { return m[0] === k; })[0]; }).filter(Boolean);
+  html += '<nav class="menugrid" aria-label="Startmenu">' + mainT.map(tileHtml).join("") + "</nav>";
+  html += '<p class="footlabel menulab">Andelshotellet</p><nav class="menugrid mah n' + ahT.length + '" aria-label="Andelshotellet">' + ahT.map(tileHtml).join("") + "</nav>";
+  html += '<p class="hint menunote">AHbooking og Bolnuevo-Mazarron.dk er Andelshotellets egne sider og åbner i et nyt vindue. AHbooking har sit eget login.</p>';
   if (ui.ahAsk) html += '<div class="wizwrap"><div class="rback" data-ahask="0"></div><section class="helpmodal wiz pop ahask" role="dialog" aria-labelledby="ahask-h"><button type="button" class="hclose" data-ahask="0" aria-label="Luk">×</button>' +
     '<h2 id="ahask-h">Skal du frigive en uge?</h2><p>Måske ønsker en anden netop din uge. Se Ønskebrønden først.</p>' +
     '<div class="row wizfoot"><button class="btn" type="button" data-ahgo="1">Fortsæt til AHbooking</button><button class="btn primary" type="button" data-menu="oensker">Se Ønskebrønden</button></div></section></div>';
@@ -4965,9 +4975,9 @@ var HELP_SORTBOG_DRIFT = ["sortbog-drift", "Den sorte bog – kun for Drift", [
 var HI_BACK = '<span class="hico" aria-label="tilbage-pilen">' + ICON_BACK + "</span>", HI_HOME = '<span class="hico" aria-label="huset">' + ICON_HOME + "</span>",
   HI_MENU = '<span class="hico" aria-label="menuknappen">' + ICON_MENU4 + "</span>", HI_HELP = '<span class="hico hq" aria-label="spørgsmålstegnet">?</span>';
 var HELP_MENU = ["menu", "Menuen", [
-  ["Hvad er menuen?", "<p>Menuen er appens forside med fem felter:</p><ul><li><strong>Guide til området</strong> – spisesteder, strande, udflugter og andelshavernes tips.</li><li><strong>Booking af udstyr</strong> – lån cykler og golfsæt.</li><li><strong>Fælles aktiviteter</strong> – se hvad der sker, tilmeld dig eller opret en aktivitet.</li><li><strong>Den sorte bog</strong> – meld, hvis noget er gået i stykker eller mangler.</li><li><strong>AHbooking</strong> – Andelshotellets eget bookingsystem.</li></ul><p>Tryk på et felt for at komme ind.</p>"],
+  ["Hvad er menuen?", "<p>Menuen er appens forside. Øverst står appens fire dele:</p><ul><li><strong>Guide til området</strong> – spisesteder, strande, udflugter og andelshavernes tips.</li><li><strong>Booking af udstyr</strong> – lån cykler og golfsæt.</li><li><strong>Fælles aktiviteter</strong> – se hvad der sker, tilmeld dig eller opret en aktivitet.</li><li><strong>Den sorte bog</strong> – meld, hvis noget er gået i stykker eller mangler.</li></ul><p>Under overskriften <strong>Andelshotellet</strong> står:</p><ul><li><strong>AHbooking</strong> – Andelshotellets eget bookingsystem til uger, point og år-rul.</li><li><strong>Bolnuevo-Mazarron.dk</strong> – Andelshotellets hjemmeside med nyheder, dokumenter, referater og kontakt.</li></ul><p>Tryk på et felt for at komme ind. AHbooking og hjemmesiden åbner i et nyt vindue.</p>"],
   ["Hvordan kommer jeg tilbage til menuen?", "<p>Tryk på knappen med de fire små farvede felter " + HI_MENU + " øverst til højre. Den virker overalt i appen.</p>"],
-  ["Hvad betyder knapperne øverst til højre?", "<ul class=\"hicons\"><li>" + HI_MENU + " <span><strong>Menuen</strong> – tilbage til forsiden med de fem felter.</span></li><li>" + HI_HOME + " <span><strong>Huset</strong> – kun inde i Guiden: tilbage til Guidens forside.</span></li><li>" + HI_BACK + " <span><strong>Pilen</strong> – ét skridt tilbage, til der hvor du var før.</span></li><li>" + HI_HELP + " <span><strong>Spørgsmålstegnet</strong> – hjælp til den del, du står i.</span></li></ul>"],
+  ["Hvad betyder knapperne øverst til højre?", "<ul class=\"hicons\"><li>" + HI_MENU + " <span><strong>Menuen</strong> – tilbage til forsiden.</span></li><li>" + HI_HOME + " <span><strong>Huset</strong> – kun inde i Guiden: tilbage til Guidens forside.</span></li><li>" + HI_BACK + " <span><strong>Pilen</strong> – ét skridt tilbage, til der hvor du var før.</span></li><li>" + HI_HELP + " <span><strong>Spørgsmålstegnet</strong> – hjælp til den del, du står i.</span></li></ul>"],
   ["Hvad er AHbooking?", "<p>AHbooking er Andelshotellets eget system, hvor man booker uger i lejlighederne og ser point og år-rul. Det har sit eget login og åbner i et nyt vindue. Det er ikke en del af denne app, så spørgsmål om AHbooking skal gå til Andelshotellet.</p>"],
   ["Hvor finder jeg Vores andel, Hjælp og Regler?", "<p>Rul helt ned på siden. Under <strong>Indstillinger og hjælp</strong> står felterne <strong>Vores andel</strong>, <strong>Hjælp</strong> og <strong>Regler og privatliv</strong>.</p>"]
 ]];
@@ -5504,7 +5514,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 342;
+var APP_VERSION = 343;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

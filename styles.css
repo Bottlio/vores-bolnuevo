@@ -1581,3 +1581,12 @@ a.btn{text-decoration:none;display:inline-block}
 .phmv.l{left:6px}.phmv.r{right:6px}
 .phmv:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
 .qthumb .phnum{font-size:.7rem}.qthumb .phmv{width:32px;height:32px;font-size:1.15rem;top:50%;bottom:auto;transform:translateY(-50%)}
+
+/* Sektionen "Andelshotellet" under menuen (Christian 1/1 2027) */
+.menulab{margin:22px 2px 8px}
+.menugrid.mah.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.menugrid.mah.n1{grid-template-columns:1fr}
+.menugrid.mah .mtile{min-height:88px}
+.m-web{background:#fff}.m-web .mtitle{color:#0d5c6b}.m-web .msub{color:#5d6a6b}
+@media (max-width:860px){.menugrid.mah.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.menugrid.mah.n3 .mtile:first-child{grid-column:1/-1}}
+@media (max-width:560px){.menugrid.mah.n3,.menugrid.mah{grid-template-columns:1fr}.menugrid.mah.n3 .mtile:first-child{grid-column:auto}}
