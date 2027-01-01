@@ -1572,3 +1572,12 @@ a.btn{text-decoration:none;display:inline-block}
 @media (max-width:520px){.ovgrid{grid-template-columns:5em minmax(0,1fr)}.ovname{font-size:.78rem;padding:6px 5px}}
 .bikeline{display:flex;align-items:center;gap:6px}.bikeline .licon{width:18px;height:18px;color:var(--sea);flex:none}
 .ovgrid.one .ovcell.today{background:none}
+
+/* Flyt billeder: nummer og pile på billedet (Claus 1/1 2027) */
+.phimg{position:relative}
+.phimg img{display:block;width:100%}
+.phnum{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 6px;font-size:.75rem;font-weight:700;pointer-events:none}
+.phmv{position:absolute;bottom:6px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--sea);font:inherit;font-size:1.35rem;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:pointer;padding:0}
+.phmv.l{left:6px}.phmv.r{right:6px}
+.phmv:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.qthumb .phnum{font-size:.7rem}.qthumb .phmv{width:32px;height:32px;font-size:1.15rem;top:50%;bottom:auto;transform:translateY(-50%)}

@@ -4142,6 +4142,17 @@ function useMyLocation(auto) {
   }, function () { d.info = "Placeringen blev ikke givet. Du kan skrive stedet ind selv."; render(); }, { enableHighAccuracy: true, timeout: 15000 });
 }
 
+/* ---------- flyt billeder (Claus 1/1 2027) ---------- */
+// Billedet med nummer "2 af 4" og pile ‹ › i de nederste hjørner. attr = data-attribut for knapperne (mv, amv).
+function phImg(url, i, n, attr) {
+  return '<div class="phimg"><img src="' + esc(url) + '" alt="">' + (n > 1 ? '<span class="phnum">' + (i + 1) + " af " + n + "</span>" : "") +
+    (i > 0 ? '<button class="phmv l" type="button" data-' + attr + '="' + i + ':-1" aria-label="Flyt billedet til venstre">‹</button>' : "") +
+    (i < n - 1 ? '<button class="phmv r" type="button" data-' + attr + '="' + i + ':1" aria-label="Flyt billedet til højre">›</button>' : "") + "</div>";
+}
+function moveItem(list, spec) { var p = spec.split(":"), i = +p[0], j = i + (+p[1]); if (j < 0 || j >= list.length) return; var x = list.splice(i, 1)[0]; list.splice(j, 0, x); }
+// Gem rækkefølgen for alle billeder med id – også andres (databasen tillader kun rækkefølgen)
+async function savePhotoOrder(items) { var ids = items.filter(function (it) { return it.id; }).map(function (it) { return it.id; }); if (ids.length > 1) { var r = await sb.rpc("photos_set_order", { p_ids: ids }); if (r.error) throw new Error("Rækkefølgen på billederne blev ikke gemt: " + r.error.message); } }
+
 /* ---------- formular ---------- */
 function formHtml(f) {
   if (f.wiz) return wizardHtml(f);
@@ -4149,7 +4160,7 @@ function formHtml(f) {
   var r = [["", "Ingen"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"]].map(function (o) { return '<option value="' + o[0] + '"' + (String(f.rating || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("");
   var pr = ["", "€", "€€", "€€€"].map(function (o) { return '<option value="' + o + '"' + (f.price === o ? " selected" : "") + ">" + (o || "Ikke relevant") + "</option>"; }).join("");
   var ph = f.items.map(function (it, i) {
-    return '<div class="ph"><img src="' + esc(it.url || photoUrl(it.path, true)) + '" alt="">' + (i === 0 ? '<span class="first">Forsidebillede</span>' : "") + visBtn(it, i) +
+    return '<div class="ph">' + phImg(it.url || photoUrl(it.path, true), i, f.items.length, "mv") + (i === 0 ? '<span class="first">Forsidebillede</span>' : "") + visBtn(it, i) +
       '<div class="row">' + (i > 0 ? '<button class="btn small" type="button" data-first="' + i + '">Gør til forside</button>' : "") +
       (it.file || canSetVis(it.own) ? '<button class="btn small danger" type="button" data-rm="' + i + '">Slet</button>' : "") + "</div></div>";
   }).join("");
@@ -4233,7 +4244,7 @@ function subChooser(f) {
   return '<div class="chips subchoose" role="group" aria-label="Underkategori (valgfri)"><span class="hint">Underkategori:</span>' + SUBCATS[f.cat].map(function (x) { return '<button class="chip" type="button" data-setsub="' + x[0] + '" aria-pressed="' + (f.subcat === x[0]) + '">' + esc(x[1]) + "</button>"; }).join("") + "</div>";
 }
 function quickHtml(f) {
-  var thumbs = f.items.map(function (it, i) { return '<div class="qthumb"><img src="' + esc(it.url || photoUrl(it.path, true)) + '" alt="">' + visBtn(it, i) + "</div>"; }).join("");
+  var thumbs = f.items.map(function (it, i) { return '<div class="qthumb">' + phImg(it.url || photoUrl(it.path, true), i, f.items.length, "mv") + visBtn(it, i) + "</div>"; }).join("");
   var dist = f.lat != null ? distText(f) : "";
   var chips = CATS.map(function (c) { return '<button class="chip" type="button" data-setcat="' + c[0] + '" aria-pressed="' + (f.cat === c[0]) + '">' + c[1] + "</button>"; }).join("");
   if (f.manual) return '<form class="panel" id="editor"><h2>Nyt sted</h2>' +
@@ -4473,9 +4484,10 @@ async function saveDraft() {
       await addPhotoRows("place", d.id, newOnes);
     }
     for (var i = 0; i < d.items.length; i++) {
-      var it = d.items[i]; if (!it.id) continue;
-      await sb.from("photos").update({ sort: i, visibility: visFor(d.id, it.vis) }).eq("id", it.id);
+      var it = d.items[i]; if (!it.id || !canSetVis(it.own)) continue;
+      await sb.from("photos").update({ visibility: visFor(d.id, it.vis) }).eq("id", it.id);
     }
+    await savePhotoOrder(d.items);
     if (d.removed.length) {
       await sb.from("photos").delete().in("path", d.removed);
       await sb.storage.from("photos").remove(withThumbs(d.removed));
@@ -4743,7 +4755,7 @@ function startAreaEdit(kind, name) {
 }
 function areaFormHtml(f) {
   var ph = f.items.map(function (it, i) {
-    return '<div class="ph"><img src="' + esc(it.url || photoUrl(it.path, true)) + '" alt="">' + (i === 0 ? '<span class="first">Forsidebillede</span>' : "") + visBtn(it, i).replace("data-vis=", "data-avis=") +
+    return '<div class="ph">' + phImg(it.url || photoUrl(it.path, true), i, f.items.length, "amv") + (i === 0 ? '<span class="first">Forsidebillede</span>' : "") + visBtn(it, i).replace("data-vis=", "data-avis=") +
       '<div class="row">' + (i > 0 ? '<button class="btn small" type="button" data-afirst="' + i + '">Gør til forside</button>' : "") + '<button class="btn small danger" type="button" data-arm="' + i + '">Slet</button></div></div>';
   }).join("");
   var regs = regionNames().filter(function (r) { return r !== NO_REGION; });
@@ -4790,7 +4802,8 @@ async function saveArea() {
       newOnes.forEach(function (it, i) { it.path = paths[i]; it.sort = f.items.indexOf(it); });
       await addPhotoRows(f.kind, f.name, newOnes);
     }
-    for (var i = 0; i < f.items.length; i++) { var it = f.items[i]; if (it.id) await sb.from("photos").update({ sort: i, visibility: it.vis }).eq("id", it.id); }
+    for (var i = 0; i < f.items.length; i++) { var it = f.items[i]; if (it.id) await sb.from("photos").update({ visibility: it.vis }).eq("id", it.id); }
+    await savePhotoOrder(f.items);
     if (f.removed.length) { await sb.from("photos").delete().in("path", f.removed); await sb.storage.from("photos").remove(withThumbs(f.removed)); }
     ui.areaDraft = null; ui.msg = "Gemt."; await load();
   } catch (err) { f.err = err.message || "Noget gik galt. Prøv igen."; }
@@ -4900,6 +4913,7 @@ var HELP_FAQ = [
       "<p>Til sidst står der, at stedet er oprettet. Her kan du trykke <strong>Giv stjerner</strong>, <strong>Se stedet</strong> eller <strong>Tilføj flere detaljer</strong> (hjemmeside, links, pris, hvem der kan se det).</p>" +
       "<p><strong>Godt at vide</strong></p><ul><li>Findes der allerede et sted med et lignende navn, viser guiden det, før du gemmer. Brug hellere det, så det samme sted ikke står to gange.</li><li>Billeder, hvor guiden finder personer, bliver kun vist for jeres andel.</li><li>Fortryder du, så tryk på krydset øverst.</li></ul>"],
     ["Hvem kan se mine billeder?", HELP_TIPS.photovis[1] + "<p>Billeder, hvor guiden finder personer, bliver automatisk kun vist for jeres andel.</p>"],
+    ["Hvordan flytter jeg rundt på billederne?", "<ol><li>Åbn stedet.</li><li>Tryk <strong>Rediger</strong>.</li><li>Tryk på pilene <strong>‹ ›</strong> nederst på et billede for at flytte det én plads til venstre eller højre. Tallet øverst, fx <strong>2 af 4</strong>, viser rækkefølgen.</li><li>Vil du have et billede helt forrest, så tryk <strong>Gør til forside</strong>.</li><li>Tryk <strong>Gem</strong>.</li></ol><p>Alle kan ændre rækkefølgen og forsidebilledet – også for billeder, som andre har lagt ind. Du kan også flytte billederne, mens du opretter et nyt sted.</p>"],
     ["Hvordan sletter jeg et billede?", "<ol><li>Åbn stedet.</li><li>Tryk <strong>Rediger</strong>.</li><li>Tryk <strong>Slet</strong> under billedet.</li><li>Tryk <strong>Gem</strong>.</li></ol><p>Du kan kun slette jeres egne billeder. Med <strong>Gør til forside</strong> vælger du, hvilket billede der vises først.</p>"],
     ["Hvad gør Anmeld?", "<p>Er en tekst eller et billede fra en anden andel forkert eller upassende, så tryk <strong>Anmeld</strong> og skriv kort hvorfor. Administratoren ser på det.</p>"]
   ]],
@@ -5145,7 +5159,7 @@ function wizardHtml(f) {
   var step = f.wiz, body = "", foot = "";
   var choices = f.choices ? '<div class="choices">' + f.choices.map(function (x, i) { return '<button class="btn" type="button" data-choose="' + i + '"><strong>' + esc(x.name) + "</strong> " + esc([x.addr, x.km != null ? Math.round(x.km) + " km i lige linje fra hotellet" : ""].filter(Boolean).join(" · ")) + "</button>"; }).join("") + "</div>" : "";
   if (step === 2) {
-    var thumbs = f.items.length ? '<div class="qthumbs">' + f.items.map(function (it, i) { return '<div class="qthumb"><img src="' + esc(it.url || photoUrl(it.path, true)) + '" alt="">' + visBtn(it, i) + "</div>"; }).join("") + "</div>" : "";
+    var thumbs = f.items.length ? '<div class="qthumbs">' + f.items.map(function (it, i) { return '<div class="qthumb">' + phImg(it.url || photoUrl(it.path, true), i, f.items.length, "mv") + visBtn(it, i) + "</div>"; }).join("") + "</div>" : "";
     body = thumbs + (f.finding ? '<p class="finding" role="status"><span class="spin" aria-hidden="true"></span>Finder stedet ud fra billederne …</p>' : "") +
       (f.match && !f.finding ? '<div class="match"><p>Billederne er taget ' + (f.match.m < 15 ? "ved" : f.match.m + " m fra") + " <strong>" + esc(f.match.name) + "</strong>, som allerede er i guiden. Er det det sted?</p>" +
         '<button class="btn primary" type="button" id="add-to-match"' + (ui.busy ? " disabled" : "") + ">" + (ui.busy ? "Gemmer…" : "Ja – læg billederne dér") + '</button><p class="hint">Er det et andet sted, så fortsæt herunder.</p></div>' : "") +
@@ -5394,6 +5408,8 @@ document.addEventListener("click", async function (e) {
   if (t.id === "recheck") { await checkUser(); if (ui.member) { ui.loaded = false; await load(); } else { ui.msg = "Der er stadig ingen invitation til " + ui.user.email + "."; render(); } return; }
   if (t.dataset.vis != null && ui.draft) { syncDraft(); var vi = ui.draft.items[+t.dataset.vis]; if (!vi.file && !canSetVis(vi.own)) return; vi.vis = nextVis(vi.vis || "andel", vi.own); vi.visSet = true; render(); return; }
   if (t.dataset.avis != null && ui.areaDraft) { syncArea(); var va = ui.areaDraft.items[+t.dataset.avis]; va.vis = nextVis(va.vis || "andel", va.own); va.visSet = true; render(); return; }
+  if (t.dataset.mv) { syncDraft(); moveItem(ui.draft.items, t.dataset.mv); render(); return; }
+  if (t.dataset.amv) { syncArea(); moveItem(ui.areaDraft.items, t.dataset.amv); render(); return; }
   if (t.dataset.first) { syncDraft(); var it = ui.draft.items.splice(+t.dataset.first, 1)[0]; ui.draft.items.unshift(it); render(); return; }
   if (t.dataset.rm) { syncDraft(); var gone = ui.draft.items.splice(+t.dataset.rm, 1)[0]; if (gone.path) ui.draft.removed.push(gone.path); render(); return; }
   if (t.dataset.rateopen) { openRating(t.dataset.rateopen, t.dataset.key); return; }
@@ -5488,7 +5504,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 341;
+var APP_VERSION = 342;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
