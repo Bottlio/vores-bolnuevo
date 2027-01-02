@@ -3781,8 +3781,9 @@ async function readPhotoInfo(files) {
     } catch (e) { /* billedet har ingen placering */ }
     try {
       if (!info.month) {
-        var data = await window.exifr.parse(files[i], ["DateTimeOriginal", "CreateDate"]);
-        if (data) { info.month = monthOf(data.DateTimeOriginal || data.CreateDate); info.date = dayOf(data.DateTimeOriginal || data.CreateDate); }
+        var data = await window.exifr.parse(files[i], ["DateTimeOriginal", "CreateDate", "Make", "Model"]);
+        // Kun billeder fra et kamera eller en telefon giver et besøg – ikke skærmbilleder og billeder fra nettet
+        if (data && (data.Make || data.Model)) { info.month = monthOf(data.DateTimeOriginal || data.CreateDate); info.date = dayOf(data.DateTimeOriginal || data.CreateDate); }
       }
     } catch (e) { /* billedet har ingen dato */ }
   }
@@ -3790,7 +3791,6 @@ async function readPhotoInfo(files) {
     var med = function (a) { a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
     info.lat = med(lats); info.lon = med(lons);
   }
-  if (!info.month && files[0] && files[0].lastModified) { info.month = monthOf(new Date(files[0].lastModified)); info.date = dayOf(new Date(files[0].lastModified)); }
   return info;
 }
 
@@ -4196,7 +4196,7 @@ function formHtml(f) {
         : '<div class="grid"><label>Hvem kan se vores stjerner og tekst?<select id="f-expvis"><option value="alle"' + (f.expVis !== "andel" ? " selected" : "") + '>Alle</option><option value="andel"' + (f.expVis === "andel" ? " selected" : "") + ">Vores andel</option></select></label>") +
     (core ? '<label>Hvem kan se stedet?<select id="f-vis">' + (f.cat === "vores" ? ["lejlighed", "andel", "mig"] : ["alle", "andel", "mig"]).map(function (v) { return '<option value="' + v + '"' + ((f.vis || "alle") === v ? " selected" : "") + ">" + VIS_NAMES[v] + "</option>"; }).join("") + "</select></label>" : "") + "</div>" +
       linkFields(f) +
-      '<label>Vi har besøgt (fx 2025-02, 2026-07)<input id="f-visits" value="' + esc((f.visits || []).join(", ")) + '"><span class="hint">Kommer automatisk fra datoen på de billeder, I lægger ind. Her kan I tilføje eller rette.</span></label>' +
+      '<label>Vi har besøgt (fx 2025-02, 2026-07)<input id="f-visits" value="' + esc((f.visits || []).join(", ")) + '"><span class="hint">Kommer automatisk fra billeder, der er taget med telefon eller kamera. Skærmbilleder og billeder fra nettet tæller ikke. Her kan I tilføje eller rette.</span></label>' +
       '<div><p class="hint" style="margin:0 0 6px">' + esc(posTxt) + " Den kan findes fra billedernes placering, et link fra Google Maps eller stedets navn – eller sættes med en nål på kortet.</p>" +
         (core ? '<div class="row"><button class="btn small" type="button" id="pick-map">' + ICON_PIN + " Sæt nålen på kortet</button>" + '<button class="btn small" type="button" id="find-map">' + (f.lat != null ? "Find igen ud fra navnet" : "Find ud fra navnet") + '</button><button class="btn small" type="button" id="my-loc">Brug min placering</button></div>' +
           (f.info ? '<p class="hint" role="status" style="margin-top:6px">' + esc(f.info) + "</p>" : "") +
@@ -4778,7 +4778,7 @@ function areaFormHtml(f) {
     '<button class="btn advtoggle" type="button" id="a-adv-toggle" aria-expanded="' + !!f.adv + '">' + (f.adv ? "Skjul avanceret redigering ▴" : "Avanceret redigering ▾") + "</button>" +
     (f.adv ? '<div class="advsec">' + regSel +
       '<label>Hvem kan se vores tekst?<select id="a-expvis"><option value="alle"' + (f.expVis !== "andel" ? " selected" : "") + '>Alle</option><option value="andel"' + (f.expVis === "andel" ? " selected" : "") + ">Vores andel</option></select></label>" +
-      '<label>Vi har besøgt (fx 2025-02, 2026-07)<input id="a-visits" value="' + esc(f.visits.join(", ")) + '"><span class="hint">Kommer automatisk fra datoen på de billeder, I lægger ind. Her kan I tilføje eller rette.</span></label>' +
+      '<label>Vi har besøgt (fx 2025-02, 2026-07)<input id="a-visits" value="' + esc(f.visits.join(", ")) + '"><span class="hint">Kommer automatisk fra billeder, der er taget med telefon eller kamera. Skærmbilleder og billeder fra nettet tæller ikke. Her kan I tilføje eller rette.</span></label>' +
       "</div>" : "") +
     dupHtml(f) + (f.err ? '<p class="err" role="alert">' + esc(f.err) + "</p>" : "") +
     '<div class="row"><button class="btn primary" type="submit"' + (ui.busy ? " disabled" : "") + ">" + (ui.busy ? "Gemmer…" : "Gem") + '</button><button class="btn" type="button" id="a-cancel">Annuller</button></div></form>';
@@ -4935,7 +4935,7 @@ var HELP_FAQ = [
       "<li><strong>Hvem kan se vores stjerner og tekst?</strong> – <em>Alle</em> eller kun <em>Vores andel</em>.</li>" +
       "<li><strong>Hvem kan se stedet?</strong> – <em>Alle</em>, <em>Vores andel</em> eller <em>Kun mig</em>.</li>" +
       "<li><strong>Stedets hjemmeside</strong>, <strong>Link til Google Maps</strong> og <strong>Andet link</strong> (fx en blog eller anmeldelser).</li>" +
-      "<li><strong>Vi har besøgt</strong> – måneder som 2026-07. Udfyldes selv ud fra datoen på jeres billeder.</li>" +
+      "<li><strong>Vi har besøgt</strong> – måneder som 2026-07. Udfyldes selv ud fra datoen på billeder, der er taget med telefon eller kamera. Mangler datoen, kan I selv skrive den.</li>" +
       "<li><strong>Find igen ud fra navnet</strong> eller <strong>Brug min placering</strong> – hvis stedet står forkert på kortet.</li>" +
       "<li><strong>Navnet er ikke bekræftet</strong> – sæt flueben, hvis I ikke er sikre på navnet.</li>" +
       "<li><strong>Slet sted</strong> – kun for den, der oprettede stedet. Tryk to gange for at slette.</li></ul><p>Tryk <strong>Gem</strong>, når du er færdig.</p>"]
@@ -5514,7 +5514,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 345;
+var APP_VERSION = 346;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

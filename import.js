@@ -113,7 +113,7 @@ async function scan(fresh) {
       try {
         var m = await window.exifr.parse(it.file, { tiff: true, exif: true, gps: true, ifd1: false, xmp: false, icc: false, iptc: false, jfif: false });
         if (m) {
-          var d = m.DateTimeOriginal || m.CreateDate; if (d instanceof Date && !isNaN(d)) it.date = d;
+          var d = m.DateTimeOriginal || m.CreateDate; if (d instanceof Date && !isNaN(d)) { it.date = d; it.cam = !!(m.Make || m.Model); }   // cam: taget med kamera/telefon – kun de giver et besøg
           if (typeof m.latitude === "number" && isFinite(m.latitude)) { it.lat = m.latitude; it.lon = m.longitude; }
         }
       } catch (e) { /* intet EXIF; filens dato bruges */ }
@@ -331,8 +331,8 @@ function drawBar() {
 }
 
 /* ---------- handlinger ---------- */
-function monthsOf(sel) { var m = []; sel.forEach(function (it) { var k = dayKey(it.date).slice(0, 7); if (m.indexOf(k) < 0) m.push(k); }); return m.sort(); }
-function lastOf(sel) { return dayKey(sel[sel.length - 1].date); }
+function monthsOf(sel) { var m = []; sel.forEach(function (it) { if (!it.cam) return; var k = dayKey(it.date).slice(0, 7); if (m.indexOf(k) < 0) m.push(k); }); return m.sort(); }
+function lastOf(sel) { var c = sel.filter(function (it) { return it.cam; }); return c.length ? dayKey(c[c.length - 1].date) : null; }
 
 async function addTo(id, force) {
   var name = targetName(id), isTown = /^town:/.test(id), isRegion = /^region:/.test(id);
