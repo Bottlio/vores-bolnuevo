@@ -347,7 +347,8 @@ async function checkUser() {
   ui.member = true; ui.editor = !me.readonly && !me.staff;
 }
 function authorText(e) {
-  var a = e && authors[e.updated_by];
+  // Under en tekst står den, der skrev den – ikke den, der sidst rørte stedet (fx et hjerte)
+  var a = e && authors[(e.note && e.noted_by) || e.updated_by];
   var label = andelLabels[e.andel_id] || (a && a.label) || "";
   return a && a.name ? a.name + (label ? " (" + label + ")" : "") : (label ? "Andel " + label : "En andelshaver");
 }
@@ -5514,7 +5515,7 @@ newInput.addEventListener("change", function () { var files = Array.prototype.sl
 /* ---------- automatisk opdatering ----------
    Appen på hjemmeskærmen har ingen genindlæs-knap. Ved start, og hver gang den åbnes igen,
    tjekker den version.json og henter selv den nye udgave, hvis der er en. */
-var APP_VERSION = 346;
+var APP_VERSION = 347;
 async function checkForUpdate() {
   try {
     var r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
